@@ -899,20 +899,29 @@ class Ajax
 			wp_die();
 		}
 
-		$hiddenChecker = sanitize_text_field($formData['sgpb-subs-hidden-checker']);
+		$hiddenChecker = '';
 
-		// this check is made to protect ourselves from bot
-		if(!empty($hiddenChecker)) {
-			echo 'Bot';
-			wp_die();
+		if (isset($formData['sgpb-subs-hidden-checker'])) {
+		    $hiddenChecker = sanitize_text_field($formData['sgpb-subs-hidden-checker']);
 		}
+
+		if (!empty($hiddenChecker)) {
+		    wp_die('Bot');
+		}
+
 		global $wpdb;
 
 		$status = SGPB_AJAX_STATUS_FALSE;
 		$date = gmdate('Y-m-d');
-		$email = sanitize_email($formData['sgpb-subs-email']);
-		$firstName = sanitize_text_field($formData['sgpb-subs-first-name']);
-		$lastName = sanitize_text_field($formData['sgpb-subs-last-name']);
+		$email = '';
+		$firstName = '';
+		$lastName  = '';
+
+		if (!empty($formData) && is_array($formData)) {
+		    $firstName = sanitize_text_field( isset($formData['sgpb-subs-first-name']) ? $formData['sgpb-subs-first-name'] : ''	);
+			$lastName = sanitize_text_field( isset($formData['sgpb-subs-last-name']) ? $formData['sgpb-subs-last-name'] : '' );
+			$email = sanitize_email(isset($formData['sgpb-subs-email']) ? $formData['sgpb-subs-email'] : '' );
+		}		
 
 		$subscribersTableName = $wpdb->prefix.SGPB_SUBSCRIBERS_TABLE_NAME;
 		$list = $wpdb->get_row( $wpdb->prepare("SELECT id FROM $subscribersTableName WHERE email = %s AND subscriptionType = %d", $email, $popupPostId), ARRAY_A);

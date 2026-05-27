@@ -60,6 +60,7 @@ class Actions
 		add_action('save_post', array($this, 'savePost'), 100, 3);
 		add_action('wp_enqueue_scripts', array($this, 'enqueuePopupBuilderScripts'));
 		add_filter('sgpbOtherConditions', array($this ,'conditionsSatisfy'), 11, 1);
+		add_filter('sgpbLoadablePopups', array($this, 'filterLoadablePopupsForWpml'), 100, 1);
 		add_shortcode('sg_popup', array($this, 'sgpbPopupShortcode'));
 		add_filter('cron_schedules', array($this, 'cronAddMinutes'), 10, 1);
 		add_action('sgpb_send_newsletter', array($this, 'newsletterSendEmail'), 10, 1);
@@ -1231,6 +1232,38 @@ class Actions
 		$args['status'] = PopupChecker::checkOtherConditionsActions($args);
 
 		return $args;
+	}
+
+	/**
+	 * Final WPML filter: drop popups whose language does not match (covers paths that skip other conditions).
+	 *
+	 * @param array $popups SGPopup instances.
+	 * @return array
+	 */
+	public function filterLoadablePopupsForWpml($popups)
+	{
+		if (!is_array($popups) || !PopupChecker::isWpmlActive()) {
+			return $popups;
+		}
+		$filtered = array();
+		foreach ($popups as $popup) {
+			if (!is_object($popup) || !method_exists($popup, 'getId') || !method_exists($popup, 'getOptions')) {
+				$filtered[] = $popup;
+				continue;
+			}
+			$popupId = (int) $popup->getId();
+			$options = $popup->getOptions();
+			$args = array(
+				'id'           => $popupId,
+				'popupOptions' => $options,
+				'popupObj'     => $popup,
+			);
+			if (PopupChecker::wpmlAllowsPopupFrontendLoad($popupId, $options, $args)) {
+				$filtered[] = $popup;
+			}
+		}
+
+		return $filtered;
 	}
 
 	public function popupsTableColumnsValues($column, $postId)
