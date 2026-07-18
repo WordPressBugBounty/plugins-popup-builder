@@ -60,6 +60,7 @@ class Filters
 		add_filter('sgpbPopupExtraData', array($this, 'popupExtraDataRender'), 100, 2);
 		add_filter('wpml_link_to_translation', array($this, 'linkToTranslationWpml'), 30, 4);
 		add_filter('pll_get_post_types', array($this, 'enablePBpostTypeForTranslating'), 10, 2);
+		add_filter('site_transient_update_plugins', array($this, 'suppressFalseTranslationUpdates'), 10, 1);
 	}
 
 	public function enablePBpostTypeForTranslating($postTypes, $isSettings)
@@ -67,6 +68,54 @@ class Filters
 	    $postTypes[SG_POPUP_POST_TYPE] = SG_POPUP_POST_TYPE;
 
 	    return $postTypes;
+	}
+
+	/**
+	 * Suppress false translation update notifications caused by WordPress.org
+	 * GlotPress metadata mismatch (API "updated" date is newer than the actual
+	 * PO-Revision-Date inside the downloaded .po file).
+	 *
+	 * Logic: if the .mo file on disk was modified AFTER the API's "updated" date,
+	 * we already downloaded this package — suppress the false update.
+	 *
+	 * @param object $transient The update_plugins transient.
+	 * @return object Filtered transient.
+	 */
+	public function suppressFalseTranslationUpdates($transient)
+	{
+		if (empty($transient->translations)) {
+			return $transient;
+		}
+
+		foreach ($transient->translations as $key => $translation) {
+			if (!isset($translation['slug']) || $translation['slug'] !== 'popup-builder') {
+				continue;
+			}
+
+			$lang = isset($translation['language']) ? $translation['language'] : '';
+			if (empty($lang)) {
+				continue;
+			}
+
+			$moFile = WP_LANG_DIR . '/plugins/popup-builder-' . $lang . '.mo';
+			if (!file_exists($moFile)) {
+				continue;
+			}
+
+			$fileMtime   = filemtime($moFile);
+			$apiUpdated  = isset($translation['updated']) ? strtotime($translation['updated']) : 0;
+
+			// If the file on disk was downloaded AFTER the API's "updated" date,
+			// we already have this package — the PO-Revision-Date mismatch
+			// means it's a GlotPress metadata issue, not an actual update.
+			if ($apiUpdated > 0 && $fileMtime > $apiUpdated) {
+				unset($transient->translations[$key]);
+			}
+		}
+
+		$transient->translations = array_values($transient->translations);
+
+		return $transient;
 	}
 
 	public function linkToTranslationWpml($link, $postId, $lang, $trid)
@@ -433,7 +482,7 @@ class Filters
 		$metaboxes['allMetaboxesView'] = array(
 			'key' => 'allMetaboxesView',
 			'displayName' => __('Main Options', 'popup-builder'),
-			'short_description' => 'main options',
+			'short_description' => __('main options', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'allMetaboxesView.php',
 			'priority' => 'high'
 		);
@@ -441,7 +490,7 @@ class Filters
 		$metaboxes['targetMetaboxView'] = array(
 			'key' => 'targetMetaboxView',
 			'displayName' => __('Display Rules', 'popup-builder'),
-			'short_description' => 'Select where on the website to trigger the popup',
+			'short_description' => __('Select where on the website to trigger the popup', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'targetView.php',
 			'priority' => 'high'
 		);
@@ -449,7 +498,7 @@ class Filters
 		$metaboxes['eventsMetaboxView'] = array(
 			'key' => 'eventsMetaboxView',
 			'displayName' => __('Events', 'popup-builder'),
-			'short_description' => 'Select the specific actions that will trigger the popup, default event is on load',
+			'short_description' => __('Select the specific actions that will trigger the popup, default event is on load', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'eventsView.php',
 			'priority' => 'high'
 		);
@@ -457,7 +506,7 @@ class Filters
 		$metaboxes['conditionsMetaboxView'] = array(
 			'key' => 'conditionsMetaboxView',
 			'displayName' => __('Conditions', 'popup-builder'),
-			'short_description' => 'Select advanced conditions for more professional targeting',
+			'short_description' => __('Select advanced conditions for more professional targeting', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'conditionsView.php',
 			'priority' => 'high'
 		);
@@ -465,7 +514,7 @@ class Filters
 		$metaboxes['behaviorAfterSpecialEventsMetaboxView'] = array(
 			'key' => 'behaviorAfterSpecialEventsMetaboxView',
 			'displayName' => __('Behavior After Special Events', 'popup-builder'),
-			'short_description' => 'Select special events that will trigger the popup',
+			'short_description' => __('Select special events that will trigger the popup', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'behaviorAfterSpecialEventsView.php',
 			'priority' => 'high'
 		);
@@ -473,7 +522,7 @@ class Filters
 		$metaboxes['popupDesignMetaBoxView'] = array(
 			'key' => 'popupDesignMetaBoxView',
 			'displayName' => __('Design', 'popup-builder'),
-			'short_description' => 'Customize design, background and overlay of the popup',
+			'short_description' => __('Customize design, background and overlay of the popup', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'popupDesignView.php',
 			'priority' => 'high'
 		);
@@ -481,7 +530,7 @@ class Filters
 		$metaboxes['closeSettings'] = array(
 			'key' => 'closeSettings',
 			'displayName' => __('Closing', 'popup-builder'),
-			'short_description' => 'Select the desired popup closing method, customize close button',
+			'short_description' => __('Select the desired popup closing method, customize close button', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'closeSettingsView.php',
 			'priority' => 'high'
 		);
@@ -489,7 +538,7 @@ class Filters
 		$metaboxes['dimensions'] = array(
 			'key' => 'dimensions',
 			'displayName' => __('Dimensions', 'popup-builder'),
-			'short_description' => 'Make your popup mobile friendly and responsive for all devices',
+			'short_description' => __('Make your popup mobile friendly and responsive for all devices', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'dimensionsView.php',
 			'priority' => 'high'
 		);
@@ -497,15 +546,15 @@ class Filters
 		$metaboxes['optionsMetaboxView'] = array(
 			'key' => 'optionsMetaboxView',
 			'displayName' => __('Advanced', 'popup-builder'),
-			'short_description' => 'Use advanced features for popup animations, opening and closing actions',
+			'short_description' => __('Use advanced features for popup animations, opening and closing actions', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'optionsView.php',
 			'priority' => 'high'
 		);
 
 		$metaboxes['otherConditionsMetaBoxView'] = array(
 			'key' => 'otherConditionsMetaBoxView',
-			'displayName' => 'Scheduling'.$otherConditionsProLabel,
-			'short_description' => 'Schedule your popup for a particular day or for a selected timeframe',
+			'displayName' => __('Scheduling', 'popup-builder').$otherConditionsProLabel,
+			'short_description' => __('Schedule your popup for a particular day or for a selected timeframe', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'otherConditionsView.php',
 			'priority' => 'high'
 		);
@@ -513,7 +562,7 @@ class Filters
 		$metaboxes['floatingButton'] = array(
 			'key' => 'floatingButton',
 			'displayName' => __('Floating Button', 'popup-builder'),
-			'short_description' => 'Set the popup to appear on a scrollable call to action button',
+			'short_description' => __('Set the popup to appear on a scrollable call to action button', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'floatingButton.php',
 			'context' => 'side',
 			'priority' => 'high'
@@ -522,7 +571,7 @@ class Filters
 		$metaboxes['popupOpeningCounter'] = array(
 			'key' => 'popupOpeningCounter',
 			'displayName' => __('Statistics', 'popup-builder'),
-			'short_description' => 'Enable or disable the counts of the popup',
+			'short_description' => __('Enable or disable the counts of the popup', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'popupOpeningCounter.php',
 			'context' => 'side',
 			'priority' => 'low'
@@ -531,7 +580,7 @@ class Filters
 		$metaboxes['customCssJs'] = array(
 			'key' => 'customCssJs',
 			'displayName' => __('Custom JS or CSS', 'popup-builder'),
-			'short_description' => 'Add custom JS and/or CSS code for extra control',
+			'short_description' => __('Add custom JS and/or CSS code for extra control', 'popup-builder'),
 			'filePath' => SG_POPUP_VIEWS_PATH.'customEditor.php',
 			'priority' => 'low'
 		);
@@ -601,7 +650,7 @@ class Filters
 
 	public function shortenEddFilename($filename, $ext)
 	{
-		$filename = substr($filename, 0, 20).$ext;
+		$filename = substr((string)$filename, 0, 20).$ext;
 		remove_filter('wp_unique_filename', array($this, 'shortenEddFilename'), 10);
 		return $filename;
 	}

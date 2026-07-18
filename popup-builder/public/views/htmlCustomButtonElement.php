@@ -152,7 +152,7 @@ $allPopups = AdminHelper::getPopupsIdAndTitle($excludedPopups);
                             <?php esc_html_e('Message', 'popup-builder')?>:
                         </label>
                         <div class="col-md-6">
-                            <input type="text" id="sgpb-custom-button-copy-to-clipboard-message" class="form-control sgpb-full-width-events " name="sgpb-custom-button-copy-to-clipboard-message" value="Copied to clipboard!">
+                            <input type="text" id="sgpb-custom-button-copy-to-clipboard-message" class="form-control sgpb-full-width-events " name="sgpb-custom-button-copy-to-clipboard-message" value="<?php esc_attr_e('Copied to clipboard!', 'popup-builder'); ?>">
                         </div>
                     </div>
                 </div>

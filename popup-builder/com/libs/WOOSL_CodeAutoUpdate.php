@@ -92,7 +92,8 @@ class WOOSL_CodeAutoUpdate
 			return [];
 		}
 
-		$response = json_decode($responseBody)[0];
+		$decoded = is_string($responseBody) ? json_decode($responseBody) : null;
+		$response = is_array($decoded) && isset($decoded[0]) ? $decoded[0] : null;
 		
 		if (is_object($response) && !empty($response)) {
 			$response = $this->postprocess_response($response);
@@ -192,7 +193,7 @@ class WOOSL_CodeAutoUpdate
 			return new \WP_Error('plugins_api_failed', __('An Unexpected HTTP Error occurred during the API request.' , 'popup-builder') . '&lt;/p> &lt;p>&lt;a href=&quot;?&quot; onclick=&quot;document.location.reload(); return false;&quot;>'. __( 'Try again', 'popup-builder' ) .'&lt;/a>', $data->get_error_message());
 		}
 
-		$response_block = json_decode($data['body']);
+		$response_block = is_string($data['body'] ?? null) ? json_decode($data['body']) : null;
 		//retrieve the last message within the $response_block
 		$response_block = $response_block[count($response_block) - 1];
 		$response = $response_block->message;

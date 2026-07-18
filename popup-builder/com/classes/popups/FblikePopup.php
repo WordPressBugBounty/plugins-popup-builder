@@ -14,7 +14,7 @@ class FblikePopup extends SGPopup
 		return array(
 			'filePath' => SG_POPUP_TYPE_OPTIONS_PATH.'facebook.php',
 			'metaboxTitle' => __('Facebook Settings', 'popup-builder'),
-			'short_description' => 'Select your Facebook page URL for liking and sharing it'
+			'short_description' => __('Select your Facebook page URL for liking and sharing it', 'popup-builder')
 		);
 	}
 

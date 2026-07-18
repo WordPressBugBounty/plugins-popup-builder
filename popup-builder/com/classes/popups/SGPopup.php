@@ -179,7 +179,7 @@ abstract class SGPopup
 			$events = array_merge($events, $optionEvents);
 		}
 
-		if (!empty($popupObj->getOptionValue('sgpb-enable-floating-button'))) {
+		if (is_object($popupObj) && !empty($popupObj->getOptionValue('sgpb-enable-floating-button'))) {
 			$events[] = array('param' => 'setByCssClass', 'hiddenOption' => array());
 		}
 
@@ -286,7 +286,7 @@ abstract class SGPopup
 		}
 		$saveMode = '';
 		global $post;
-		if ((@is_preview() && $post->ID == $popupId) || isset($args['preview'])) {
+		if ((@is_preview() && is_object($post) && $post->ID == $popupId) || isset($args['preview'])) {
 			$saveMode = '_preview';
 		}
 		if (isset($args['is-preview'])) {
@@ -296,6 +296,7 @@ abstract class SGPopup
 			$saveMode = '';
 		}
 		$currentPost = get_post($popupId);
+		if (!$currentPost) { return ''; }
 		$currentPostStatus = $currentPost->post_status;
 		if ($currentPostStatus == 'draft') {
 			$saveMode = '_preview';
@@ -402,7 +403,7 @@ abstract class SGPopup
 				}
 				break;
 			case 'text':
-				$sanitizedValue = htmlspecialchars($value);
+				$sanitizedValue = htmlspecialchars((string)$value);
 				break;
 			case 'array':
 				$sanitizedValue = $this->recursiveSanitizeTextField($value);
@@ -470,7 +471,7 @@ abstract class SGPopup
 				$value = $this->recursiveHtmlSpecialchars($value);
 			}
 			else {
-				$value = htmlspecialchars($value);
+				$value = htmlspecialchars((string)$value);
 			}
 		}
 
@@ -490,8 +491,15 @@ abstract class SGPopup
 			// Skip processing if the key is not essential				
 			if ( !is_array( $value ) ) {				
 				//Sanitize URL to avoid 404 error
-				if ( strpos( $key, '-url' ) === false )				
-					$value = sanitize_text_field( $value );
+				if ( strpos( $key, '-url' ) === false )	
+				{
+					if( $key == 'sgpb-css-editor' )
+					{
+						$value = wp_unslash( $value );
+					}
+					else
+						$value = sanitize_text_field( $value );
+				}	
 				else
 					$value = wp_sanitize_redirect( $value );					
 			}
@@ -1079,7 +1087,7 @@ abstract class SGPopup
 				$id = apply_filters('sgpbConvertedPopupId', $id);
 				$popupObj = self::find($id);
 
-				if (empty($popupObj)) {
+				if (!is_object($popupObj)) {
 					continue;
 				}
 
@@ -1747,7 +1755,7 @@ abstract class SGPopup
 			}
 			// true = find inside popup
 			$insidePopup = self::find($insidePopupId, $args);
-			if (empty($insidePopup) || $insidePopup == 'trash' || $insidePopup == 'inherit') {
+			if (!is_object($insidePopup)) {
 				continue;
 			}
 			$events = array('insideclick');

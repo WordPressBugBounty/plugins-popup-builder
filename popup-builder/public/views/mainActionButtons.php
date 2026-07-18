@@ -23,8 +23,8 @@ use sgpb\AdminHelper;
         </div>
         <div style="text-align: right" id="sgpbPostSearch">
             <div class="sgpb--group">
-                <input type="text" id="sgpbSearchInPosts" placeholder="Search Popup" class="sgpb-input">
-                <input type="submit" value="GO!" id="sgpbSearchInPostsSubmit" class="sgpb-btn sgpb-btn-blue">
+                <input type="text" id="sgpbSearchInPosts" placeholder="<?php esc_html_e( 'Search Popup', 'popup-builder' ); ?>" class="sgpb-input">
+                <input type="submit" value="<?php esc_html_e( 'GO', 'popup-builder' ); ?>!" id="sgpbSearchInPostsSubmit" class="sgpb-btn sgpb-btn-blue">
             </div>
         </div>
     </div>

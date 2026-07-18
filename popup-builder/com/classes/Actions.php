@@ -238,6 +238,7 @@ class Actions
 		$partOfContent = '<br><br><a href="'.esc_url($licenseSectionUrl).'">'.__('Follow the link', 'popup-builder').'</a> '.__('to finalize the activation.', 'popup-builder');
 		if (function_exists('get_current_screen')) {
 			$screen = get_current_screen();
+			if (!$screen) { return; }
 			$screenId = $screen->id;
 			if ($screenId == SGPB_POPUP_LICENSE_SCREEN) {
 				$partOfContent = '';
@@ -368,26 +369,34 @@ class Actions
 
 	/**
 	 * Loads the plugin language files
+	 *
+	 * Loads bundled translations first (as base), then WP-managed translations
+	 * on top. WordPress's load_textdomain() merges: the second call's entries
+	 * override existing ones, but entries only in the first call are preserved.
+	 *
+	 * This ensures:
+	 * 1. WP-managed translations take priority (no update loop)
+	 * 2. Bundled-only strings are not lost
 	 */
 	public function loadTextDomain()
 	{
-		$popupBuilderLangDir = SG_POPUP_BUILDER_PATH.'/languages/';
-		$popupBuilderLangDir = apply_filters('popupBuilderLanguagesDirectory', $popupBuilderLangDir);
+		$locale = determine_locale();
+		$locale = apply_filters('sgpbPluginLocale', $locale, SG_POPUP_TEXT_DOMAIN);
+		$mofile = SG_POPUP_TEXT_DOMAIN . '-' . $locale . '.mo';
 
-		$locale = apply_filters('sgpbPluginLocale', get_locale(), SG_POPUP_TEXT_DOMAIN);
-		$mofile = sprintf('%1$s-%2$s.mo', 'popup-builder', $locale);
-
-		$mofileLocal = $popupBuilderLangDir.$mofile;
-
-		if (file_exists($mofileLocal)) {
-			// Look in local /wp-content/plugins/popup-builder/languages/ folder
-			load_textdomain(SG_POPUP_TEXT_DOMAIN, $mofileLocal);
-		}
-		else {
-			// Load the default language files
-			load_plugin_textdomain(SG_POPUP_TEXT_DOMAIN, false, $popupBuilderLangDir);
+		// 1. Load bundled translations first (as base)
+		$bundledMofile = SG_POPUP_BUILDER_PATH . 'languages/' . $mofile;
+		if (file_exists($bundledMofile)) {
+			load_textdomain(SG_POPUP_TEXT_DOMAIN, $bundledMofile);
 		}
 
+		// 2. Load WP-managed translations on top (merge & override)
+		// This ensures WordPress.org updates take priority and stop the update loop,
+		// while bundled-only strings are preserved from step 1.
+		$wpManagedMofile = WP_LANG_DIR . '/plugins/' . $mofile;
+		if (file_exists($wpManagedMofile)) {
+			load_textdomain(SG_POPUP_TEXT_DOMAIN, $wpManagedMofile);
+		}
 	}
 
 	public function redirectFromPopupPage()
@@ -436,6 +445,7 @@ class Actions
 		
 		if (function_exists('get_current_screen')) {
 			$screen = get_current_screen();
+			if (!$screen) { return; }
 			$screenId = $screen->id;
 			if ($screenId == 'edit-popupbuilder') {
 				$notificationsObj = new SGPBNotificationCenter();
@@ -643,7 +653,7 @@ class Actions
 
 		$event = preg_replace('/on/', '', (isset($args['event']) ? $args['event'] : ''));
 		// when popup does not exists or popup post status it's not publish ex when popup in trash
-		if (empty($popup) || (!is_object($popup) && $popup != 'publish')) {
+		if (!is_object($popup)) {
 			return $content;
 		}
 
@@ -762,7 +772,7 @@ class Actions
 		if (empty($newsletterOptions)) {
 			wp_clear_scheduled_hook('sgpb_send_newsletter');
 		}
-		$subscriptionFormId = (int)$newsletterOptions['subscriptionFormId'];
+		$subscriptionFormId = (int)($newsletterOptions['subscriptionFormId'] ?? 0);
 		$subscriptionFormTitle = get_the_title($subscriptionFormId);
 		$emailsInFlow = (int)$newsletterOptions['emailsInFlow'];
 		$mailSubject = $newsletterOptions['newsletterSubject'];
@@ -835,7 +845,9 @@ class Actions
 						This email was generated via Popup Builder plugin.', 'popup-builder');
 			$emailMessageCustom = sprintf($emailMessageCustom, $subscriptionFormTitle, $successTotal, $totalSubscribers, $failedTotal);
 
-			wp_mail($fromEmail, $subscriptionFormTitle.' list has been successfully delivered!', $emailMessageCustom, $headers);
+			/* translators: %s: subscription list/form title. */
+			$deliveredSubject = sprintf(__('%s list has been successfully delivered!', 'popup-builder'), $subscriptionFormTitle);
+			wp_mail($fromEmail, $deliveredSubject, $emailMessageCustom, $headers);
 			delete_option('SGPB_NEWSLETTER_'.$subscriptionFormId);
 			wp_clear_scheduled_hook('sgpb_send_newsletter');
 			return;
@@ -873,10 +885,10 @@ class Actions
 		foreach ($subscribers as $subscriber) {
 			$replacementId = $subscriber['id'];
 			$allAvailableShortcodes = apply_filters('sgpbNewsletterShortcodes', $allAvailableShortcodes, $subscriptionFormId, $replacementId);
-			$replacementFirstName = $subscriber['firstName'];
-			$replacementLastName = $subscriber['lastName'];
-			$replacementBlogName = $newsletterOptions['blogname'];
-			$replacementUserName = $newsletterOptions['username'];
+			$replacementFirstName = $subscriber['firstName'] ?? '';
+			$replacementLastName = $subscriber['lastName'] ?? '';
+			$replacementBlogName = $newsletterOptions['blogname'] ?? '';
+			$replacementUserName = $newsletterOptions['username'] ?? '';
 			$replacementEmail = $subscriber['email'];
 			$replacementUnsubscribe = get_home_url();
 			
@@ -1152,6 +1164,9 @@ class Actions
 			// published popup
 			if (empty($post)) {
 				global $post;
+				if (!is_object($post)) {
+					return;
+				}
 				$postId = $post->ID;
 			}
 			if ($post->post_status != 'draft') {
@@ -1182,11 +1197,11 @@ class Actions
 		}
 
 
-		if (empty($post)) {
+		if (empty($post) || !is_object($post)) {
 			$saveMode = '';
 		}
 
-		if ($post->post_status == 'draft') {
+		if (is_object($post) && $post->post_status == 'draft') {
 			$saveMode = '_preview';
 		}
 
@@ -1275,8 +1290,11 @@ class Actions
 			$popup = SGPopup::find($postId, $args);
 		}
 
-		if (empty($popup) && $post_type == SG_POPUP_POST_TYPE) {
-			return false;
+		if (!is_object($popup)) {
+			if ($post_type == SG_POPUP_POST_TYPE) {
+				return false;
+			}
+			return;
 		}
 		if(get_post_status( $postId ) !== 'trash') {
 			if ($column == 'shortcode') {				
@@ -1307,13 +1325,13 @@ class Actions
 			else if ($column == 'options') {
 				$cloneUrl = AdminHelper::popupGetClonePostLink($postId);
 				$actionButtons = '<div class="icon icon_blue">
-									<img src="'.SG_POPUP_PUBLIC_URL.'icons/iconEdit.png" title="Edit" alt="Edit" class="icon_edit" onclick="location.href=\''.get_edit_post_link($postId).'\'">
+									<img src="'.SG_POPUP_PUBLIC_URL.'icons/iconEdit.png" title="'.esc_attr__('Edit', 'popup-builder').'" alt="'.esc_attr__('Edit', 'popup-builder').'" class="icon_edit" onclick="location.href=\''.get_edit_post_link($postId).'\'">
 								</div>';
 				$actionButtons .= '<div class="icon icon_blue">
-									<img src="'.SG_POPUP_PUBLIC_URL.'icons/iconClone.png"  title="Clone" alt="Clone" class="icon_clone" onclick="location.href=\''.esc_url($cloneUrl).'\'">
+									<img src="'.SG_POPUP_PUBLIC_URL.'icons/iconClone.png"  title="'.esc_attr__('Clone', 'popup-builder').'" alt="'.esc_attr__('Clone', 'popup-builder').'" class="icon_clone" onclick="location.href=\''.esc_url($cloneUrl).'\'">
 								</div>';
 				$actionButtons .= '<div class="icon icon_pink">
-									<img src="'.SG_POPUP_PUBLIC_URL.'icons/recycle-bin.svg" title="Remove" alt="Remove" class="icon_remove" onclick="location.href=\''.get_delete_post_link($postId).'\'">
+									<img src="'.SG_POPUP_PUBLIC_URL.'icons/recycle-bin.svg" title="'.esc_attr__('Remove', 'popup-builder').'" alt="'.esc_attr__('Remove', 'popup-builder').'" class="icon_remove" onclick="location.href=\''.get_delete_post_link($postId).'\'">
 								</div>';
 
 				echo wp_kses($actionButtons, AdminHelper::allowed_html_tags());
@@ -1326,11 +1344,13 @@ class Actions
 		}
 		if ($column == 'type') {
 			global $SGPB_POPUP_TYPES;
-			$type = $popup->getType();
-			if (isset($SGPB_POPUP_TYPES['typeLabels'][$type])) {
-				$type = $SGPB_POPUP_TYPES['typeLabels'][$type];
+			if (is_object($popup)) {
+				$type = $popup->getType();
+				if (isset($SGPB_POPUP_TYPES['typeLabels'][$type])) {
+					$type = $SGPB_POPUP_TYPES['typeLabels'][$type];
+				}
+				echo esc_html($type);
 			}
-			echo esc_html($type);			
 		}		
 		
 	}

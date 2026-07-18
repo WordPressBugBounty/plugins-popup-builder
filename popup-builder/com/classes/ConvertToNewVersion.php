@@ -190,6 +190,7 @@ class ConvertToNewVersion
 
 		$userRoles = array_map(function($role) {
 			// it's remove sgpb_ keyword from selected values
+			$role = (string)($role ?? '');
 			$role = substr($role, 5, strlen($role)-1);
 
 			return $role;

@@ -145,7 +145,7 @@ class ScriptsLoader
 			$popupContent = apply_filters('sgpbPopupContentLoadToPage', $popup->getPopupTypeContent(), $popupId);
 
 			if (!empty($sgpb_sound_enable) && !empty($sgpb_sound_enable_url)) {
-				$sgpb_extrasoundiconContent = '<img class="pbsg-sound-notification" id="pbsgsoundnotification" alt="Play sound" title="Play sound" src="'.esc_attr(SG_POPUP_PUBLIC_URL.'icons/volume.svg').'" style="z-index: 999920;position: absolute;
+				$sgpb_extrasoundiconContent = '<img class="pbsg-sound-notification" id="pbsgsoundnotification" alt="'.esc_attr__('Play sound', 'popup-builder').'" title="'.esc_attr__('Play sound', 'popup-builder').'" src="'.esc_attr(SG_POPUP_PUBLIC_URL.'icons/volume.svg').'" style="z-index: 999920;position: absolute;
     float: left;right: 31px;bottom: 0px;width: 40px;cursor: pointer;height: 40px;background-repeat: no-repeat;background-size: cover;">';
 				$popupContent = $sgpb_extrasoundiconContent.$popupContent;
 			}

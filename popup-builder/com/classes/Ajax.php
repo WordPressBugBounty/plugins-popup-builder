@@ -73,6 +73,7 @@ class Ajax
 			add_action('wp_ajax_sgpb_import_settings', array($this, 'importSettings'));
 			add_action('wp_ajax_sgpb_save_imported_subscribers', array($this, 'saveImportedSubscribers'));
 			add_action('wp_ajax_sgpb_send_newsletter', array($this, 'sendNewsletter'));
+			add_action('wp_ajax_sgpb_save_newsletter_settings', array($this, 'saveNewsletterSettings'));
 			add_action('wp_ajax_sgpb_change_review_popup_show_period', array($this, 'changeReviewPopupPeriod'));
 			add_action('wp_ajax_sgpb_dont_show_review_popup', array($this, 'dontShowReviewPopup'));
 			add_action('wp_ajax_sgpb_close_banner', array($this, 'closeMainRateUsBanner'));
@@ -796,6 +797,49 @@ class Ajax
 
 		wp_schedule_event(time(), 'sgpb_newsletter_send_every_minute', 'sgpb_send_newsletter');
 		wp_die();
+	}
+
+	/**
+	 * Save newsletter settings without sending
+	 */
+	public function saveNewsletterSettings()
+	{
+		check_ajax_referer(SG_AJAX_NONCE, 'nonce');
+
+		$allowToAction = AdminHelper::userCanAccessTo();
+
+		if (!$allowToAction) {
+			if (!current_user_can('manage_options')) {
+				wp_send_json_error(__('You do not have permission to save newsletter settings.', 'popup-builder'));
+			}
+		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$settings = isset($_POST['newsletterSettings']) ? stripslashes_deep($_POST['newsletterSettings']) : array();
+		array_walk_recursive($settings, function(&$item) {
+			$item = sanitize_text_field($item);
+		});
+
+		// Merge with existing saved data to preserve messageBody and other fields
+		$existingData = get_option('SGPB_NEWSLETTER_DATA', array());
+		if (!is_array($existingData)) {
+			$existingData = array();
+		}
+
+		// Update only the settings fields
+		if (isset($settings['fromEmail'])) {
+			$existingData['fromEmail'] = $settings['fromEmail'];
+		}
+		if (isset($settings['newsletterSubject'])) {
+			$existingData['newsletterSubject'] = $settings['newsletterSubject'];
+		}
+		if (isset($settings['emailsInFlow'])) {
+			$existingData['emailsInFlow'] = $settings['emailsInFlow'];
+		}
+
+		update_option('SGPB_NEWSLETTER_DATA', $existingData);
+
+		wp_send_json_success(__('Newsletter settings saved.', 'popup-builder'));
 	}
 
 	// proStartGold

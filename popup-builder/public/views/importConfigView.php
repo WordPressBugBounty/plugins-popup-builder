@@ -9,7 +9,7 @@ use sgpb\SubscriptionPopup;
 // Check if file URL is provided
 if (empty($fileURL)) {
     // Handle the case where the file URL is not provided
-	echo "ERROR-File URL is missing.";
+	echo 'ERROR-'.esc_html__('File URL is missing.', 'popup-builder');
     wp_die();
 }
 
@@ -22,7 +22,7 @@ $fileContent = AdminHelper::sgpbCustomReadfile($fileImportPath);
 // Check if file content is empty or invalid
 if (empty($fileContent)) {
     // Handle the case where the file content is empty or invalid  
-	echo "ERROR-Failed to retrieve valid file content from the URL.";
+	echo 'ERROR-'.esc_html__('Failed to retrieve valid file content from the URL.', 'popup-builder');
     wp_die();
 }
 
@@ -40,14 +40,16 @@ $csvFileArray = array_map('str_getcsv', explode("\n", $fileContent));
 
 if( is_array( $csvFileArray ) && count( $csvFileArray ) < 2)
 {
-	$error_message_import = '<p>ERROR-Failed to parse CSV file content. Please make sure that you put exactly the same token for both old and new sites at <a href="'.esc_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings' ) ).'" target="_blank">HERE</a>.</p>';
+	$settingsLink = '<a href="'.esc_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings' ) ).'" target="_blank">'.esc_html__('HERE', 'popup-builder').'</a>';
+	/* translators: %s: link (with the text "HERE") to the plugin settings page. */
+	$error_message_import = '<p>ERROR-'.sprintf( esc_html__('Failed to parse CSV file content. Please make sure that you put exactly the same token for both old and new sites at %s.', 'popup-builder'), $settingsLink ).'</p>';
 	echo  wp_kses($error_message_import, AdminHelper::allowed_html_tags());
     wp_die();
 }
 // Check if the CSV parsing was successful
 if ($csvFileArray === false || count($csvFileArray) === 0) {
     // Handle the case where CSV parsing failed or resulted in an empty array   
-	echo "ERROR-Failed to parse CSV file content.";
+	echo 'ERROR-'.esc_html__('Failed to parse CSV file content.', 'popup-builder');
     wp_die();
 }
 
@@ -55,7 +57,7 @@ $ourFieldsArgs = array(
 	'class' => 'js-sg-select2 sgpb-our-fields-keys select__select'
 );
 
-$formData =  array('' => 'Select Field') + AdminHelper::getSubscriptionColumnsById($formId);
+$formData =  array('' => __('Select Field', 'popup-builder')) + AdminHelper::getSubscriptionColumnsById($formId);
 ?>
 
 <div id="importSubscribersSecondStep">

@@ -79,8 +79,8 @@ if ($isEmpty) {
 
 			<div style="text-align: right" id="sgpbPostSearch">
 				<div class="sgpb--group">
-					<input type="text" id="sgpbSearchInAllSubscribers" placeholder="Search Subscriber" class="sgpb-input">
-					<input type="submit" value="GO!" id="sgpbSearchInAllSubscribersSubmit" class="sgpb-btn sgpb-btn-blue">
+					<input type="text" id="sgpbSearchInAllSubscribers" placeholder="<?php esc_attr_e( 'Search Subscriber', 'popup-builder' ); ?>" class="sgpb-input">
+					<input type="submit" value="<?php esc_attr_e( 'GO!', 'popup-builder' ); ?>" id="sgpbSearchInAllSubscribersSubmit" class="sgpb-btn sgpb-btn-blue">
 				</div>
 			</div>
 		</div>

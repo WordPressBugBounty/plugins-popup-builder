@@ -45,16 +45,21 @@
 				</div>
 				<div class="formItem">
 					<div class="subFormItem__title sgpb-margin-right-10"><?php esc_html_e('Emails to send in one flow per 1 minute', 'popup-builder'); ?></div>
-					<input type="number" id="sgpb-emails-in-flow" class="sgpb-emails-in-flow formItem__input" value="<?php echo esc_attr(SGPB_FILTER_REPEAT_INTERVAL); ?>">
+					<input type="number" id="sgpb-emails-in-flow" class="sgpb-emails-in-flow formItem__input" value="<?php echo esc_attr(!empty($newsletterSavedOptions['emailsInFlow']) ? $newsletterSavedOptions['emailsInFlow'] : SGPB_FILTER_REPEAT_INTERVAL); ?>">
 				</div>
 				<div class="formItem">
 					<div class="subFormItem__title sgpb-margin-right-10"><?php esc_html_e('From email', 'popup-builder'); ?></div>
-					<input type="email" id="sgpb-newsletter-from-email" class="sgpb-newsletter-from-email formItem__input formItem__input_sgpb-popup-overlay" value="<?php echo esc_attr($adminEmail); ?>">
+					<input type="email" id="sgpb-newsletter-from-email" class="sgpb-newsletter-from-email formItem__input formItem__input_sgpb-popup-overlay" value="<?php echo esc_attr((empty($newsletterSavedOptions['fromEmail'])) ? esc_attr($adminEmail) : $newsletterSavedOptions['fromEmail']); ?>">
 				</div>
 				<div class="formItem">
 					<div class="subFormItem__title sgpb-margin-right-10"><?php esc_html_e('Email\'s subject', 'popup-builder'); ?></div>
 					<input type="email" id="sgpb-newsletter-subject" class="sgpb-newsletter-subject formItem__input formItem__input_sgpb-popup-overlay" value="<?php echo esc_attr((empty($newsletterSavedOptions['newsletterSubject'])) ? esc_html_e('Your subject here', 'popup-builder') : $newsletterSavedOptions['newsletterSubject']); ?>">
 				</div>
+			</div>
+			<div class="formItem sgpb-display-flex sgpb-align-items-center">
+				<input type="button" class="sgpb-btn sgpb-btn-blue sgpb-margin-top-10 js-save-newsletter-settings" value="<?php esc_attr_e('Save Settings', 'popup-builder')?>">
+				<img src="<?php echo esc_url(SG_POPUP_IMG_URL.'ajaxSpinner.gif'); ?>" width="20px" class="sgpb-hide sgpb-js-save-settings-spinner sgpb-margin-left-10">
+				<span class="sgpb-newsletter-settings-saved-message sgpb-hide sgpb-margin-left-10" style="color: #28a745; font-weight: bold;"><?php esc_html_e('Settings saved!', 'popup-builder'); ?></span>
 			</div>
 
 			<div class="formItem">

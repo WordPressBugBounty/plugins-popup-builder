@@ -6,9 +6,9 @@ Plugin URI: https://popup-builder.com
 Donate link: https://popup-builder.com
 Tags: popup, pop up, wordpress popup, popup maker, popup builder
 Requires at least: 4.2
-Tested up to: 7.0
+Tested up to: 7.0.1
 Requires PHP: 5.3.3
-Stable tag: 4.4.4
+Stable tag: 4.4.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,13 @@ Go to the Popup Builder settings and set your desired options.
 14. Registration popup
 
 == Changelog ==
+
+= 4.4.5 =
+* Fixed: Infinite translation update loop for pl_PL and other locales
+* Fixed: Newsletter "From Email" setting reverts to WordPress admin email after saving
+* Fixed: Hard-coded untranslatable strings "Search Subscriber" and "GO!" in Subscribers page
+* Fixed: Custom CSS saved unformatted, making editing impossible
+* Improved: Full PHP 8.3 and 8.4 compatibility
 
 = Version 4.4.4 =
 * Fix: Improvement of compatibility with the WPML language plugin.

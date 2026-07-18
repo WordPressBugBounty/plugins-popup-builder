@@ -94,7 +94,7 @@ class SgpbDataConfig
 					'autocomplete' => 'off'
 				),
 				'infoAttrs' => array(
-					'label' => 'Display rule',
+					'label' => __('Display rule', 'popup-builder'),
 					'info' => __('Specify where the popup should be shown on your site.', 'popup-builder')
 				)
 
@@ -106,7 +106,7 @@ class SgpbDataConfig
 					'data-select-type' => 'basic'
 				),
 				'infoAttrs' => array(
-					'label' => 'Is or is not',
+					'label' => __('Is or is not', 'popup-builder'),
 					'info' => __('Allow or Disallow popup showing for the selected rule.', 'popup-builder')
 				)
 			),
@@ -119,7 +119,7 @@ class SgpbDataConfig
 					'multiple' => 'multiple'
 				),
 				'infoAttrs' => array(
-					'label' => 'Select Your Posts',
+					'label' => __('Select Your Posts', 'popup-builder'),
 					'info' => __('Select your specific posts where the popup should be shown.', 'popup-builder')
 				)
 			),
@@ -132,7 +132,7 @@ class SgpbDataConfig
 					'multiple' => 'multiple'
 				),
 				'infoAttrs' => array(
-					'label' => 'Select Your Pages',
+					'label' => __('Select Your Pages', 'popup-builder'),
 					'info' => __('Select the pages on your site where the specific popup will be shown.', 'popup-builder')
 				)
 			),
@@ -146,7 +146,7 @@ class SgpbDataConfig
 					'multiple' => 'multiple'
 				),
 				'infoAttrs' => array(
-					'label' => 'Select Your post types',
+					'label' => __('Select Your post types', 'popup-builder'),
 					'info' => __('Specify the post types on your site to show the popup.', 'popup-builder')
 				)
 			),
@@ -161,7 +161,7 @@ class SgpbDataConfig
 					'multiple' => 'multiple'
 				),
 				'infoAttrs' => array(
-					'label' => 'Select post categories',
+					'label' => __('Select post categories', 'popup-builder'),
 					'info' => __('Select the post categories on which the popup should be shown.', 'popup-builder')
 				)
 			),
@@ -175,7 +175,7 @@ class SgpbDataConfig
 					'multiple' => 'multiple'
 				),
 				'infoAttrs' => array(
-					'label' => 'Select specific page types',
+					'label' => __('Select specific page types', 'popup-builder'),
 					'info' => __('Specify the page types where the popup will be shown.', 'popup-builder')
 				)
 			),
@@ -189,7 +189,7 @@ class SgpbDataConfig
 					'multiple' => 'multiple'
 				),
 				'infoAttrs' => array(
-					'label' => 'Select Post/page template',
+					'label' => __('Select Post/page template', 'popup-builder'),
 					'info' => __('Select the page or post templates on which the popup will be shown.', 'popup-builder')
 				)
 			),
@@ -204,7 +204,7 @@ class SgpbDataConfig
 					'multiple' => 'multiple'
 				),
 				'infoAttrs' => array(
-					'label' => 'Select tags',
+					'label' => __('Select tags', 'popup-builder'),
 					'info' => __('Select the tags on your site for popup showing', 'popup-builder')
 				)
 			)
@@ -244,7 +244,7 @@ class SgpbDataConfig
 		);
 
 		$params = array(
-			'load' => 'On load',
+			'load' => __('On load', 'popup-builder'),
 			SGPB_CSS_CLASS_ACTIONS_KEY => __('Set by CSS class', 'popup-builder'),
 			SGPB_CLICK_ACTION_KEY => __('On Click', 'popup-builder'),
 			SGPB_HOVER_ACTION_KEY => __('On Hover', 'popup-builder'),
@@ -254,7 +254,7 @@ class SgpbDataConfig
 
 		$hiddenOptionData['load'] = array(
 			'options' => array(
-				'repetitive' => 'Repetitive popup'
+				'repetitive' => __('Repetitive popup', 'popup-builder')
 			)
 		);
 
@@ -292,7 +292,7 @@ class SgpbDataConfig
 					'data-select-type' => 'basic'
 				),
 				'infoAttrs' => array(
-					'label' => 'Event',
+					'label' => __('Event', 'popup-builder'),
 					'info' => __('Select when the popup should appear on the page.', 'popup-builder')
 				)
 			),
@@ -303,14 +303,14 @@ class SgpbDataConfig
 					'data-select-type' => 'basic'
 				),
 				'infoAttrs' => array(
-					'label' => 'Options',
+					'label' => __('Options', 'popup-builder'),
 					'info' => __('Select the condition for the current event.', 'popup-builder')
 				)
 			),
 			'load' => array(
 				'htmlAttrs' => array('class' => 'js-sg-onload-text formItem__input formItem__input_select2_num_input', 'placeholder' => __('default custom delay will be used', 'popup-builder'), 'min' => 0),
 				'infoAttrs' => array(
-					'label' => 'Delay',
+					'label' => __('Delay', 'popup-builder'),
 					'info' => __('Specify how long the popup appearance should be delayed after loading the page (in sec).', 'popup-builder')
 				)
 			),
@@ -321,7 +321,7 @@ class SgpbDataConfig
 					'data-select-type' => 'basic'
 				),
 				'infoAttrs' => array(
-					'label' => 'Click Event',
+					'label' => __('Click Event', 'popup-builder'),
 					'info' => __('Specify the part of the page, in percentages, where the popup should appear after scrolling.', 'popup-builder')
 				)
 			),
@@ -332,21 +332,21 @@ class SgpbDataConfig
 					'data-select-type' => 'basic'
 				),
 				'infoAttrs' => array(
-					'label' => 'Hover Event',
+					'label' => __('Hover Event', 'popup-builder'),
 					'info' => __('Specify the part of the page, in percentages, where the popup should appear after scrolling.', 'popup-builder')
 				)
 			),
 			'clickActionCustomClass' => array(
 				'htmlAttrs' => array('class' => 'js-sg-inactivity-text formItem__input formItem__input_select2_num_input', 'min' => 0),
 				'infoAttrs' => array(
-					'label' => 'Custom Class',
+					'label' => __('Custom Class', 'popup-builder'),
 					'info' => __('Add the CSS class name of your HTML element which will trigger this popup after click.', 'popup-builder')
 				)
 			),
 			'hoverActionCustomClass' => array(
 				'htmlAttrs' => array('class' => 'js-sg-inactivity-text formItem__input formItem__input_select2_num_input', 'min' => 0),
 				'infoAttrs' => array(
-					'label' => 'Custom Class',
+					'label' => __('Custom Class', 'popup-builder'),
 					'info' => __('Add the CSS class name of your HTML element which will trigger this popup after click.', 'popup-builder')
 				)
 			),
@@ -359,7 +359,7 @@ class SgpbDataConfig
 					'beforeSaveLabel' => __('Please save popup to generate class name.', 'popup-builder')
 					),
 				'infoAttrs' => array(
-					'label' => 'Default Class',
+					'label' => __('Default Class', 'popup-builder'),
 					'info' => __('Add the following CSS class into your HTML element.', 'popup-builder')
 				)
 			),
@@ -372,7 +372,7 @@ class SgpbDataConfig
 					'beforeSaveLabel' => __('Please save popup to generate class name.', 'popup-builder')
 					),
 				'infoAttrs' => array(
-					'label' => 'Default Class',
+					'label' => __('Default Class', 'popup-builder'),
 					'info' => __('Add the following CSS class into your HTML element.', 'popup-builder')
 				)
 			),
@@ -383,7 +383,7 @@ class SgpbDataConfig
 					'autocomplete' => 'off'
 				),
 				'infoAttrs' => array(
-					'label' => 'Repetitive open popup',
+					'label' => __('Repetitive open popup', 'popup-builder'),
 					'info' => __('If this option is enabled the same popup will open up after every X seconds you have defined (after closing it).', 'popup-builder')
 				),
 				'childOptions' => array('repetitivePeriod')
@@ -394,7 +394,7 @@ class SgpbDataConfig
 					'autocomplete' => 'off'
 				),
 				'infoAttrs' => array(
-					'label' => 'period',
+					'label' => __('period', 'popup-builder'),
 					'info' => __('This is info', 'popup-builder')
 				)
 			)
@@ -454,7 +454,7 @@ class SgpbDataConfig
 					'autocomplete' => 'off'
 				),
 				'infoAttrs' => array(
-					'label' => 'Condition',
+					'label' => __('Condition', 'popup-builder'),
 					'info' => __('Target visitors to show the popup by different conditions.', 'popup-builder')
 				)
 			),
@@ -465,7 +465,7 @@ class SgpbDataConfig
 					'data-select-type' => 'basic'
 				),
 				'infoAttrs' => array(
-					'label' => 'Rule',
+					'label' => __('Rule', 'popup-builder'),
 					'info' => __('Allow or Disallow popup showing for the selected conditions.', 'popup-builder')
 				)
 			)

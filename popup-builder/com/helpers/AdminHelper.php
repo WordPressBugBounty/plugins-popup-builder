@@ -1272,7 +1272,11 @@ class AdminHelper
 			<div class="sgpb-review-description">
 				<?php echo wp_kses($firstHeader, 'post'); ?>
 				<h2 class="sgrb-review-h2"><?php esc_html_e('This is really great for your website score.', 'popup-builder'); ?></h2>
-				<p class="sgrb-review-mt20"><?php esc_html_e('Have your input in the development of our plugin, and we’ll provide better conversions for your site!<br /> Leave your 5-star positive review and help us go further to the perfection!', 'popup-builder'); ?></p>
+				<p class="sgrb-review-mt20">
+					<?php esc_html_e( 'Have your input in the development of our plugin, and we’ll provide better conversions for your site!', 'popup-builder' ); ?>
+					<br />
+					<?php esc_html_e( 'Leave your 5-star positive review and help us go further to perfection!', 'popup-builder' ); ?>
+				</p>
 			</div>
 			<div class="sgpb-buttons-wrapper">
 				<button class="press press-grey sgpb-button-1 sgpb-close-promo-notification" data-action="sg-already-did-review"><?php esc_html_e('I already did', 'popup-builder'); ?></button>
@@ -1437,7 +1441,7 @@ class AdminHelper
 
 		return $headers;
 	}
-/**
+	/**
 	 * Get file content from URL
 	 *
 	 * @since 3.1.0
@@ -1681,7 +1685,7 @@ class AdminHelper
 			return false;
 		}
 
-		$registeredPlugins = json_decode($registeredPlugins, true);
+		$registeredPlugins = is_string($registeredPlugins) ? json_decode($registeredPlugins, true) : array();
 		if (empty($registeredPlugins)) {
 			return false;
 		}
@@ -1777,7 +1781,7 @@ class AdminHelper
 		$pattern  = '/[\\\^£$%&*()}{@#~?><>,|=_+¬-]/u';
 		$title = preg_replace($pattern, '', $title);
 		$title = mb_ereg_replace($pattern, '', $title);
-		$title = htmlspecialchars($title, ENT_IGNORE, 'UTF-8');
+		$title = htmlspecialchars((string)$title, ENT_IGNORE, 'UTF-8');
 		$result = str_replace(' ', '', $title);
 		if (empty($result)) {
 			$titleRes = $defaultValue;
@@ -1946,7 +1950,7 @@ class AdminHelper
 		}
 
 		$registered = AdminHelper::getOption(SGPB_POPUP_BUILDER_REGISTERED_PLUGINS);
-		$registered = json_decode($registered, true);
+		$registered = is_string($registered) ? json_decode($registered, true) : array();
 
 		if (empty($registered)) {
 			return false;
@@ -2324,7 +2328,7 @@ class AdminHelper
 		$emails = get_option('admin_email');
 		if (!empty($newsletterData['testSendingEmails'])) {
 			$emails = $newsletterData['testSendingEmails'];
-			$emails = str_replace(' ', '', $emails);
+			$emails = str_replace(' ', '', (string)($emails ?? ''));
 
 			$receiverEmailsArray = array();
 			$emails = explode(',', $emails);
@@ -2800,10 +2804,11 @@ class AdminHelper
 			$sgpb_mahoa_secret_key = base64_encode($secret_key);
 
 			// Extract the IV and encrypted data
-			$sgpb_encrypted_data = str_replace( $sgpb_mahoa_secret_key, "", $encrypted_data );
+			$sgpb_encrypted_data = str_replace($sgpb_mahoa_secret_key, "", (string)($encrypted_data ?? ''));
 			
 			// Decrypt the data
-			return json_decode( base64_decode( $sgpb_encrypted_data ) ) ;
+			$decoded = base64_decode($sgpb_encrypted_data);
+			return ($decoded !== false) ? json_decode($decoded) : null;
 		}
 		return $encrypted_data;
 	}

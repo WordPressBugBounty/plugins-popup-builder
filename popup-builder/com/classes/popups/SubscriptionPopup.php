@@ -493,7 +493,7 @@ class SubscriptionPopup extends SGPopup
 		$optionsViewData = array(
 			'filePath' => SG_POPUP_TYPE_OPTIONS_PATH . 'subscription.php',
 			'metaboxTitle' => __('Subscription Settings', 'popup-builder'),
-			'short_description' => 'Create subscription form, customize the fields and styles'
+			'short_description' => __('Create subscription form, customize the fields and styles', 'popup-builder')
 		);
 
 		$isSubscriptionPlusActive = is_plugin_active(SGPB_POPUP_SUBSCRIPTION_PLUS_EXTENSION_KEY);

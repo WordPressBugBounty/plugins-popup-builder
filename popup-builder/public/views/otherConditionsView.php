@@ -41,7 +41,7 @@ $conditionsCanBeUsed = PopupBuilderActivePackage::canUseSection('popupOtherCondi
 			<?php if (!$conditionsCanBeUsed): ?>
 				<div class="sgpb-unlock-options">
 					<div class="sgpb-unlock-options__icon">
-						<img src="<?php echo esc_url(SG_POPUP_PUBLIC_URL.'icons/time-is-money.svg');?>" alt="Time icon" width="45" height="45" />
+						<img src="<?php echo esc_url(SG_POPUP_PUBLIC_URL.'icons/time-is-money.svg');?>" alt="<?php esc_attr_e('Time icon', 'popup-builder'); ?>" width="45" height="45" />
 					</div>
 					<span class="sgpb-unlock-options__title"><?php esc_html_e('Unlock Option', 'popup-builder'); ?></span>
 				</div>

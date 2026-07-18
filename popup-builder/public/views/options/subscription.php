@@ -314,7 +314,7 @@
 		<div class="sgpb-width-30">
 			<div class="sgpb-position-sticky sgpb-overflow-auto">
 				<div class="livePreview livePreview_centered sgpb-margin-auto sgpb-align-item-center sgpb-btn sgpb-btn-gray-light sgpb-btn--rounded sgpb-display-flex sgpb-justify-content-center sgpb-no-hover sgpb-cursor-default">
-					<img class="sgpb-margin-right-10" src="<?php echo esc_attr(SG_POPUP_PUBLIC_URL.'icons/Black/eye.svg'); ?>" alt="Eye icon">
+					<img class="sgpb-margin-right-10" src="<?php echo esc_attr(SG_POPUP_PUBLIC_URL.'icons/Black/eye.svg'); ?>" alt="<?php esc_attr_e('Eye icon', 'popup-builder'); ?>">
 					<span class="livePreview__text"><?php esc_html_e('Live Preview', 'popup-builder')?></span>
 				</div>
 				<div class="sgpb-margin-top-10 sgpb-subs-form-<?php echo esc_attr($popupId); ?> sgpb-subscription-admin-wrapper<?php echo esc_attr($forceRtlClass); ?>">
