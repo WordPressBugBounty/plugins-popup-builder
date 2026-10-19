@@ -8,7 +8,7 @@ Tags: popup, pop up, wordpress popup, popup maker, popup builder
 Requires at least: 4.2
 Tested up to: 7.0.1
 Requires PHP: 5.3.3
-Stable tag: 4.4.5
+Stable tag: 4.4.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,12 @@ Go to the Popup Builder settings and set your desired options.
 14. Registration popup
 
 == Changelog ==
+
+= 4.4.6 =
+* Security: Fixed stored XSS via the subscription form first name and last name fields (names are now sanitized on save and escaped in the Subscribers table)
+* Security: Fixed an issue where an unauthenticated request could move published popups to the trash
+* Fixed: Popup preview mode no longer affects other popups
+* Improved: Popups with a disabled popup type are no longer trashed automatically; an admin notice now lets administrators move them to the trash manually
 
 = 4.4.5 =
 * Fixed: Infinite translation update loop for pl_PL and other locales

@@ -435,6 +435,9 @@ class Filters
 	public function excludePostToShowPrepare()
 	{
 		SgpbPopupConfig::popupTypesInit();
+		if (!is_admin()) {
+			return;
+		}
 		$queryString = SGPopup::getActivePopupsQueryString();		
 		$this->setQueryString($queryString);
 		add_filter('posts_where' , array($this, 'excludePostsToShow'), 10, 1);

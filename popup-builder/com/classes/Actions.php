@@ -40,6 +40,8 @@ class Actions
 		add_action('admin_post_sgpb_request_new_unsubscribe_link', array($this, 'requestNewUnsubscribeLink'));
 		add_action('admin_init', array($this, 'userRolesCaps'));
 		add_action('admin_notices', array($this, 'pluginNotices'));
+		add_action('admin_notices', array($this, 'hiddenPopupsNotice'));
+		add_action('admin_post_sgpb_trash_hidden_popups', array($this, 'trashHiddenPopups'));
 		add_action('admin_init', array($this, 'pluginLoaded'));
 		add_action('transition_post_status', array($this, 'deletePopup'), 100, 3);
 		// activate extensions
@@ -79,6 +81,7 @@ class Actions
 		add_action( 'plugins_loaded' , array($this, 'popupbuilder_contrucst') ); 		
 		
 		add_filter('wp_count_posts', array($this ,'sgpbExcludePopupsToShowCounter'), 10, 3);
+		add_filter('views_edit-'.SG_POPUP_POST_TYPE, array($this, 'sgpbFixMineViewCount'));
 		add_action( 'wp_trash_post',  array($this, 'sgpb_backupPopupOptionsBeforeTrash') );
 
 	}
@@ -885,8 +888,9 @@ class Actions
 		foreach ($subscribers as $subscriber) {
 			$replacementId = $subscriber['id'];
 			$allAvailableShortcodes = apply_filters('sgpbNewsletterShortcodes', $allAvailableShortcodes, $subscriptionFormId, $replacementId);
-			$replacementFirstName = $subscriber['firstName'] ?? '';
-			$replacementLastName = $subscriber['lastName'] ?? '';
+			// Subscriber-supplied values go into an HTML email: escape them, and keep them literal for preg_replace.
+			$replacementFirstName = addcslashes(esc_html($subscriber['firstName'] ?? ''), '\\$');
+			$replacementLastName = addcslashes(esc_html($subscriber['lastName'] ?? ''), '\\$');
 			$replacementBlogName = $newsletterOptions['blogname'] ?? '';
 			$replacementUserName = $newsletterOptions['username'] ?? '';
 			$replacementEmail = $subscriber['email'];
@@ -1837,18 +1841,180 @@ class Actions
 					}	
 				}
 			}
-			 // Adjust original counts based on excludePopups	
-			foreach($counts as $key => $value) {
-			 
-			  	if( isset( $excludePopups[$key] ) )
-			  	{
-			  		if( $key == 'trash')			  			
-			  			$counts->$key = (int)$counts->$key - $excludePopups[$key];	
-			  	}
+			 // Adjust original counts based on excludePopups (by the real status of each hidden popup)
+			foreach ($excludePopups as $sgpb_status => $sgpb_hidden_count) {
+				if (isset($counts->$sgpb_status)) {
+					$counts->$sgpb_status = max(0, (int)$counts->$sgpb_status - $sgpb_hidden_count);
+				}
 			}
 		}
 			
 		return $counts;		
+	}
+
+	/**
+	 * Keep the "Mine" count in the list-table views in sync with the popups that are
+	 * actually shown. WordPress counts it with a direct SQL query, so popups hidden
+	 * because their type is disabled must be subtracted here.
+	 *
+	 * @param array $views
+	 * @return array
+	 */
+	public function sgpbFixMineViewCount($views)
+	{
+		if (empty($views['mine']) || empty(SGPopup::$num_excluded_popups)) {
+			return $views;
+		}
+
+		$currentUserId = get_current_user_id();
+		$hiddenMine = 0;
+		foreach (SGPopup::$num_excluded_popups as $popupId => $status) {
+			// WordPress does not count these statuses in "Mine".
+			if (in_array($status, array('trash', 'auto-draft'), true)) {
+				continue;
+			}
+			if ((int) get_post_field('post_author', $popupId) === $currentUserId) {
+				$hiddenMine++;
+			}
+		}
+
+		if ($hiddenMine === 0) {
+			return $views;
+		}
+
+		$views['mine'] = preg_replace_callback(
+			'/(<span class="count">\()([^)]*)(\)<\/span>)/',
+			function ($matches) use ($hiddenMine) {
+				$current = (int) preg_replace('/\D/', '', $matches[2]);
+				return $matches[1].number_format_i18n(max(0, $current - $hiddenMine)).$matches[3];
+			},
+			$views['mine'],
+			1
+		);
+
+		return $views;
+	}
+
+	/**
+	 * IDs of popups hidden from the admin list because their type is disabled
+	 * (excluding the ones that are already in the trash).
+	 *
+	 * @return int[]
+	 */
+	private function getHiddenPopupIds()
+	{
+		if (empty(SGPopup::$num_excluded_popups)) {
+			SGPopup::getActivePopupsQueryString();
+		}
+
+		$ids = array();
+		foreach (SGPopup::$num_excluded_popups as $popupId => $status) {
+			if ($status !== 'trash') {
+				$ids[] = (int) $popupId;
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Title, ID and popup type of the hidden popups, for display in the admin notice.
+	 *
+	 * @param int[] $popupIds
+	 * @return array[]
+	 */
+	private function getHiddenPopupsInfo($popupIds)
+	{
+		$info = array();
+		foreach ($popupIds as $popupId) {
+			$options = SGPopup::getPopupOptionsById($popupId, '');
+			$type = (is_array($options) && !empty($options['sgpb-type'])) ? $options['sgpb-type'] : __('unknown', SG_POPUP_TEXT_DOMAIN);
+			$title = get_the_title($popupId);
+			$info[] = array(
+				'id'    => $popupId,
+				'title' => $title !== '' ? $title : __('(no title)', SG_POPUP_TEXT_DOMAIN),
+				'type'  => $type,
+			);
+		}
+
+		return $info;
+	}
+
+	/**
+	 * Informational notice only. It never changes any data by itself.
+	 */
+	public function hiddenPopupsNotice()
+	{
+		if (!current_user_can('manage_options') || !function_exists('get_current_screen')) {
+			return;
+		}
+
+		$screen = get_current_screen();
+		if (empty($screen) || $screen->id !== 'edit-'.SG_POPUP_POST_TYPE) {
+			return;
+		}
+
+		$hiddenIds = $this->getHiddenPopupIds();
+		if (empty($hiddenIds)) {
+			return;
+		}
+
+		$hiddenPopups = $this->getHiddenPopupsInfo($hiddenIds);
+		$trashUrl = wp_nonce_url(admin_url('admin-post.php?action=sgpb_trash_hidden_popups'), 'sgpb_trash_hidden_popups');
+		?>
+		<div class="notice notice-warning notice_sgpb sgpb-hidden-popups-notice">
+			<p>
+				<?php
+				echo esc_html(sprintf(
+					/* translators: %d: number of hidden popups */
+					_n(
+						'%d popup is hidden because its popup type is disabled. It will not be shown on the front end.',
+						'%d popups are hidden because their popup type is disabled. They will not be shown on the front end.',
+						count($hiddenIds),
+						SG_POPUP_TEXT_DOMAIN
+					),
+					count($hiddenIds)
+				));
+				?>
+			</p>
+			<ul style="list-style: disc; margin: 0 0 8px 20px;">
+				<?php foreach ($hiddenPopups as $hiddenPopup) : ?>
+					<li>
+						<strong><?php echo esc_html($hiddenPopup['title']); ?></strong>
+						(ID: <?php echo (int) $hiddenPopup['id']; ?>)
+						&ndash; <?php esc_html_e('Type', SG_POPUP_TEXT_DOMAIN); ?>:
+						<code><?php echo esc_html($hiddenPopup['type']); ?></code>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<p>
+				<a href="<?php echo esc_url($trashUrl); ?>"><?php esc_html_e('Move them to trash', SG_POPUP_TEXT_DOMAIN); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Deliberate, administrator-only action to trash the hidden popups.
+	 */
+	public function trashHiddenPopups()
+	{
+		if (!current_user_can('manage_options')) {
+			wp_die(esc_html__('You do not have permission to perform this action.', SG_POPUP_TEXT_DOMAIN), 403);
+		}
+		check_admin_referer('sgpb_trash_hidden_popups');
+
+		foreach ($this->getHiddenPopupIds() as $popupId) {
+			if (!current_user_can('delete_post', $popupId)) {
+				continue;
+			}
+			$popupOptionsData = SGPopup::getPopupOptionsById($popupId, '');
+			update_post_meta($popupId, 'sg_popup_options_preview', $popupOptionsData);
+			wp_trash_post($popupId);
+		}
+
+		wp_safe_redirect(admin_url('edit.php?post_type='.SG_POPUP_POST_TYPE));
+		exit();
 	}
 	/**
 	 * Back up the popup options for a given post or multiple posts before they are moved to the trash.

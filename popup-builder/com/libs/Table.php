@@ -179,9 +179,9 @@ class SGPBTable extends SGPBListTable
 
 			foreach ($rec as $k => $item) {
 				if (0 === $k) {
-					echo '<th scope="row" class="check-column">'.wp_kses($item, AdminHelper::allowed_html_tags()).'</th>';
+					echo '<th scope="row" class="check-column">'.wp_kses($item, AdminHelper::allowed_html_tags(false)).'</th>';
 				} else {
-					echo '<td>'.wp_kses($item, AdminHelper::allowed_html_tags()).'</td>';
+					echo '<td>'.wp_kses($item, AdminHelper::allowed_html_tags(false)).'</td>';
 				}
 			}
 			echo '</tr>';

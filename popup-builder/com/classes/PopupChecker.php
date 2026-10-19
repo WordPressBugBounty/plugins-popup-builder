@@ -408,7 +408,7 @@ class PopupChecker
 			}
 		}
 		else if ($targetData['param'] == 'post_type' && !empty($targetData['value'])) {
-			$selectedCustomPostTypes = array_values($targetData['value']);
+			$selectedCustomPostTypes = is_array($targetData['value']) ? array_values($targetData['value']) : array($targetData['value']);
 			$currentPostType = get_post_type($postId);
 
 			if (in_array($currentPostType, $selectedCustomPostTypes)) {
@@ -416,7 +416,7 @@ class PopupChecker
 			}
 		}
 		else if ($targetData['param'] == 'post_category' && !empty($targetData['value'])) {
-			$values = $targetData['value'];
+			$values = is_array($targetData['value']) ? $targetData['value'] : array($targetData['value']);
 			$currentPostCategories = get_the_category($postId);
 			$currentPostType = get_post_type($postId);
 			if (empty($currentPostCategories) && $currentPostType == 'product') {
@@ -432,10 +432,15 @@ class PopupChecker
 			}
 		}
 		else if ($targetData['param'] == 'page_type' && !empty($targetData['value'])) {
-			$postTypes = $targetData['value'];
+			$postTypes = is_array($targetData['value']) ? $targetData['value'] : array($targetData['value']);
 			foreach ($postTypes as $postType) {
-
-				if ($postType == 'is_home_page') {
+				if ($postType == 'all') {
+					if (is_page()) {
+						$isSatisfy = true;
+						break;
+					}
+				}
+				else if ($postType == 'is_home_page') {
 					if (is_front_page() && is_home()) {
 						// Default homepage
 						$isSatisfy = true;
@@ -461,7 +466,7 @@ class PopupChecker
 		    } else {
 		        $currentPageTemplate = basename( $currentPageTemplate );
 		    }		
-			if (in_array($currentPageTemplate, $targetData['value'])) {
+			if (in_array($currentPageTemplate, (array)$targetData['value'])) {
 				$isSatisfy = true;
 			}
 		}

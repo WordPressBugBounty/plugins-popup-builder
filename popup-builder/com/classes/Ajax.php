@@ -25,6 +25,21 @@ class Ajax
 	}
 
 	/**
+	 * Sanitize a subscriber first/last name before storing it.
+	 * sanitize_text_field() keeps a stray "<" followed by whitespace, which wp_kses() can later
+	 * rebuild into a real tag, so angle brackets are removed from names.
+	 *
+	 * @param mixed $name
+	 * @return string
+	 */
+	private function sanitizeSubscriberName($name)
+	{
+		$name = sanitize_text_field((string)$name);
+
+		return trim(str_replace(array('<', '>'), '', $name));
+	}
+
+	/**
 	 * Return ajax param form post data by key
 	 *
 	 * @since 1.0.0
@@ -513,8 +528,8 @@ class Ajax
 			}
 		}
 		$status = SGPB_AJAX_STATUS_FALSE;
-		$firstName = isset($_POST['firstName']) ? sanitize_text_field( wp_unslash( $_POST['firstName'] ) ) : '';
-		$lastName = isset($_POST['lastName']) ? sanitize_text_field( wp_unslash( $_POST['lastName'] ) ): '';
+		$firstName = isset($_POST['firstName']) ? $this->sanitizeSubscriberName( wp_unslash( $_POST['firstName'] ) ) : '';
+		$lastName = isset($_POST['lastName']) ? $this->sanitizeSubscriberName( wp_unslash( $_POST['lastName'] ) ): '';
 		$email = isset($_POST['email']) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
 		$date = gmdate('Y-m-d');
 
@@ -699,8 +714,8 @@ class Ajax
 
 				$sgpb_check_existed = $wpdb->get_row( $wpdb->prepare("SELECT id FROM $subscribersTableName WHERE email = %s AND subscriptionType = %d", $csvData[$mapping['email']], $formId), ARRAY_A);
 
-				$valid_firstname = isset( $csvData[$mapping['firstName']] ) ?  $csvData[$mapping['firstName']] : ''; 
-				$valid_lastname = isset( $csvData[$mapping['lastName']] ) ?  $csvData[$mapping['lastName']] : '';
+				$valid_firstname = isset( $csvData[$mapping['firstName']] ) ?  $this->sanitizeSubscriberName( $csvData[$mapping['firstName']] ) : ''; 
+				$valid_lastname = isset( $csvData[$mapping['lastName']] ) ?  $this->sanitizeSubscriberName( $csvData[$mapping['lastName']] ) : '';
 				$num_original_importrs++;
 				
 				// Generate secure unsubscribe token
@@ -962,8 +977,8 @@ class Ajax
 		$lastName  = '';
 
 		if (!empty($formData) && is_array($formData)) {
-		    $firstName = sanitize_text_field( isset($formData['sgpb-subs-first-name']) ? $formData['sgpb-subs-first-name'] : ''	);
-			$lastName = sanitize_text_field( isset($formData['sgpb-subs-last-name']) ? $formData['sgpb-subs-last-name'] : '' );
+		    $firstName = $this->sanitizeSubscriberName( isset($formData['sgpb-subs-first-name']) ? $formData['sgpb-subs-first-name'] : ''	);
+			$lastName = $this->sanitizeSubscriberName( isset($formData['sgpb-subs-last-name']) ? $formData['sgpb-subs-last-name'] : '' );
 			$email = sanitize_email(isset($formData['sgpb-subs-email']) ? $formData['sgpb-subs-email'] : '' );
 		}		
 
@@ -998,18 +1013,6 @@ class Ajax
 	{
 		check_ajax_referer(SG_AJAX_NONCE, 'nonce');
 
-		$allowToAction = AdminHelper::userCanAccessTo();
-
-		if( !$allowToAction )
-		{
-			/**
-			 * We only allow administrator or roles allowed in setting to do this action
-			*/ 			
-			if ( ! current_user_can( 'manage_options' ) ) {
-				
-				wp_die(esc_html__('You do not have permission to clone the popup!', 'popup-builder'));
-			}
-		}
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$submissionData = isset($_POST['formData']) ? $_POST['formData'] : "[]";
 		parse_str($submissionData, $formData);
@@ -1023,8 +1026,8 @@ class Ajax
 			wp_die();
 		}
 		$email = isset($_POST['emailValue']) ? sanitize_email( wp_unslash( $_POST['emailValue'] ) ) : '';
-		$firstName = isset($_POST['firstNameValue']) ? sanitize_text_field( wp_unslash( $_POST['firstNameValue'] ) ) : '';
-		$lastName = isset($_POST['lastNameValue']) ? sanitize_text_field( wp_unslash( $_POST['lastNameValue'] ) ) : '';
+		$firstName = isset($_POST['firstNameValue']) ? $this->sanitizeSubscriberName( wp_unslash( $_POST['firstNameValue'] ) ) : '';
+		$lastName = isset($_POST['lastNameValue']) ? $this->sanitizeSubscriberName( wp_unslash( $_POST['lastNameValue'] ) ) : '';
 		$userData = array(
 			'email'     => $email,
 			'firstName' => $firstName,

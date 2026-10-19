@@ -86,7 +86,7 @@ if ($isEmpty) {
 		</div>
 		<?php
 		$table = new SGPBSubscribers();
-		echo wp_kses($table, AdminHelper::allowed_html_tags());
+		echo wp_kses($table, AdminHelper::allowed_html_tags(false));
 		?>
 	</div>
 </div>

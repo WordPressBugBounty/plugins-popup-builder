@@ -3404,3 +3404,19 @@ msgstr ""
 #: public/views/unsubscribeLinkRequestForm.php:138
 msgid "Return to homepage"
 msgstr ""
+
+#. translators: %d: number of hidden popups
+#: com/classes/Actions.php:1971
+#, php-format
+msgid "%d popup is hidden because its popup type is disabled. It will not be shown on the front end."
+msgid_plural "%d popups are hidden because their popup type is disabled. They will not be shown on the front end."
+msgstr[0] ""
+msgstr[1] ""
+
+#: com/classes/Actions.php:1991
+msgid "Move them to trash"
+msgstr ""
+
+#: com/classes/Actions.php:2003
+msgid "You do not have permission to perform this action."
+msgstr ""

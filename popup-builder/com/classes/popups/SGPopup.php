@@ -255,7 +255,10 @@ abstract class SGPopup
 	public static function find($popup, $args = array())
 	{		
 		if (isset($_GET['sg_popup_preview_id'])) {
-			$args['is-preview'] = true;
+			$previewPopupId = is_object($popup) && isset($popup->ID) ? $popup->ID : $popup;
+			if (is_scalar($previewPopupId) && (int) $_GET['sg_popup_preview_id'] === (int) $previewPopupId) {
+				$args['is-preview'] = true;
+			}
 		}
 		// If the popup is object get data from object otherwise we find needed data from WordPress functions
 		if ($popup instanceof WP_Post) {
@@ -1820,16 +1823,12 @@ abstract class SGPopup
 		$excludePopupsQuery = [];	
 		foreach ($allPopups as $sgpb_post) {
 			$sgpb_id = $sgpb_post->ID;
-			$popup = self::find($sgpb_id, $args);				
+			$popup = self::find($sgpb_id, $args);
 			if (empty($popup)) {
+				// Read-only: only hide the popup from the admin list and record it.
+				// Never write to the database from this function.
 				$activePopupsQuery .= $sgpb_id.', ';
-				if ( isset($_GET['post_type']) &&  sanitize_text_field( wp_unslash( $_GET['post_type'] ) ) == SG_POPUP_POST_TYPE && ( !isset($_GET['page']) || empty(sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) ) ) {
-					//Moving all INACTIVATED POPUPs with types disabled
-					$popupOptionsData = SGPopup::getPopupOptionsById( $sgpb_id, '');
-					update_post_meta($sgpb_id, 'sg_popup_options_preview', $popupOptionsData);								
-					wp_trash_post($sgpb_id);								
-					$excludePopupsQuery[$sgpb_id] = $sgpb_post->post_status;	
-				}
+				$excludePopupsQuery[$sgpb_id] = $sgpb_post->post_status;
 			}
 		}
 		SGPopup::$num_excluded_popups = $excludePopupsQuery;		

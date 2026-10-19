@@ -426,3 +426,6 @@ li:focus {
 .notice {
 	visibility: hidden !important;
 }
+.notice.sgpb-hidden-popups-notice {
+	visibility: visible !important;
+}

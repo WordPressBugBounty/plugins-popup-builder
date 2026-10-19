@@ -78,6 +78,12 @@ class SGPBSubscribers extends SGPBTable
 		// show date more user friendly
 		$row[5] = gmdate('d F Y', strtotime($row[5]));
 
+		// Subscriber-supplied data must be escaped on output (first name, last name, email, popup title).
+		// Indexes here are the final column positions after the shifts above.
+		foreach (array(2, 3, 4, 6) as $escapedIndex) {
+			$row[$escapedIndex] = esc_html(isset($row[$escapedIndex]) ? (string) $row[$escapedIndex] : '');
+		}
+
 		$id = $row[0];
 		$row[0] = '<div class="sgpb-wrapper checkbox-wrapper">
 								<input class="subs-delete-checkbox" type="checkbox" id="checkbox-'.esc_attr($id).'" data-delete-id="'.esc_attr($id).'">
