@@ -191,7 +191,12 @@ abstract class SGPopup
 		$postId = $this->getId();
 
 		if (!AdminHelper::hasBlocks($this->content)) {
-			$popupContent = wpautop((string)$this->content);
+			// Respect site-wide wpautop setting
+			if (has_filter('the_content', 'wpautop')) {
+				$popupContent = wpautop((string)$this->content);
+			} else {
+				$popupContent = (string)$this->content;
+			}
 		} else {
 			$popupContent = $this->content;
 		}
@@ -256,7 +261,7 @@ abstract class SGPopup
 	{		
 		if (isset($_GET['sg_popup_preview_id'])) {
 			$previewPopupId = is_object($popup) && isset($popup->ID) ? $popup->ID : $popup;
-			if (is_scalar($previewPopupId) && (int) $_GET['sg_popup_preview_id'] === (int) $previewPopupId) {
+			if (is_scalar($previewPopupId) && (int) $_GET['sg_popup_preview_id'] === (int) $previewPopupId && AdminHelper::canUserEditPopup((int) $previewPopupId)) {
 				$args['is-preview'] = true;
 			}
 		}
@@ -278,6 +283,7 @@ abstract class SGPopup
 			$popupContent = $popupPost->post_content;
 		}
 		
+		
 		$allowedStatus = array('publish', 'draft', 'private');
 
 		if (!empty($args['status'])) {
@@ -289,10 +295,10 @@ abstract class SGPopup
 		}
 		$saveMode = '';
 		global $post;
-		if ((@is_preview() && is_object($post) && $post->ID == $popupId) || isset($args['preview'])) {
+		if (((@is_preview() && is_object($post) && $post->ID == $popupId) || isset($args['preview'])) && AdminHelper::canUserEditPopup($popupId)) {
 			$saveMode = '_preview';
 		}
-		if (isset($args['is-preview'])) {
+		if (isset($args['is-preview']) && AdminHelper::canUserEditPopup($popupId)) {
 			$saveMode = '_preview';
 		}
 		if (isset($args['insidePopup']) && $args['insidePopup'] == 'on') {
@@ -312,6 +318,13 @@ abstract class SGPopup
 			$savedData = PopupData::getPopupDataById($popupId, $saveMode);			
 		}
 		$savedData = apply_filters('sgpbPopupSavedData', $savedData);
+
+		// Fallback: if preview data not found, try loading normal (non-preview) data
+		if (empty($savedData) && $saveMode === '_preview') {
+			$savedData = PopupData::getPopupDataById($popupId, '');
+			$savedData = apply_filters('sgpbPopupSavedData', $savedData);
+		}
+
 		if (empty($savedData) && $currentPostStatus !== 'trash' ) {			
 			return false;
 		}
@@ -533,6 +546,12 @@ abstract class SGPopup
 		$data = apply_filters('sgpbAdvancedOptionsDefaultValues', $data);
 		foreach ($data as $name => $value) {
 			if (strpos($name, 'sgpb') === 0) {
+				if ($name === 'sgpb-css-editor') {
+					// Preserve valid CSS characters (>, ", ') while stripping '<' to prevent </style> breakout
+					$sanitizedValue = str_replace('<', '', wp_kses_no_null((string)$value));
+					$obj->insertIntoSanitizedData(array('name' => $name, 'value' => $sanitizedValue));
+					continue;
+				}
 				$defaultData = $obj->getDefaultDataByName($name);
 				if (empty($defaultData['type'])) {
 					$defaultData['type'] = 'string';
@@ -649,8 +668,16 @@ abstract class SGPopup
 			unset($finalData['css']);
 		}
 
-		// get scripts
+		// get scripts (only users with unfiltered_html may save Custom JS)
+		$canUseUnfilteredHtml = current_user_can('unfiltered_html');
+		if (!$canUseUnfilteredHtml) {
+			$finalData['js'] = (is_array($alreadySavedData) && isset($alreadySavedData['js']) && is_array($alreadySavedData['js'])) ? $alreadySavedData['js'] : array();
+		}
 		foreach ($defaultDataJs as $key => $value) {
+			if (!$canUseUnfilteredHtml) {
+				unset($data['sgpb-'.$key]);
+				continue;
+			}
 			if( !isset( $data['sgpb-'.$key] ) )
 			{
 				continue;
@@ -1441,6 +1468,7 @@ abstract class SGPopup
 				array(
 					'post_type' => 'popupbuilder',
 					'numberposts' => -1,
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Results are cached via transient.
 					'tax_query' => array(
 						array(
 							'taxonomy' => SG_POPUP_CATEGORY_TAXONOMY,
@@ -1780,7 +1808,7 @@ abstract class SGPopup
 		$popupsCounterData = get_option('SgpbCounter');
 		$popupCountFromAnalyticsData = 0;
 		$tableName = $wpdb->prefix.'sgpb_analytics';
-		if ($wpdb->get_var("SHOW TABLES LIKE '$tableName'") == $tableName) {
+		if ($wpdb->get_var( $wpdb->prepare("SHOW TABLES LIKE %s", $tableName) ) == $tableName) {
 			$popupCountFromAnalyticsData = self::getAnalyticsDataByPopupId($popupId);
 		}
 		if (isset($popupsCounterData[$popupId])) {
@@ -1796,6 +1824,7 @@ abstract class SGPopup
 		global $wpdb;
 		// 7, 12, 13 => exclude close, subscription success, contact success events
 		$tableName_sgpb_analytics = $wpdb->prefix.'sgpb_analytics';
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed analytics table name.
 		$popupAnalyticsData = $wpdb->get_var( $wpdb->prepare("SELECT COUNT(*) FROM $tableName_sgpb_analytics WHERE target_id = %d AND event_id NOT IN (7, 12, 13)", $popupId) );
 		return $popupAnalyticsData;
 	}
@@ -1804,6 +1833,7 @@ abstract class SGPopup
 	{
 		global $wpdb;
 		$tableName_sgpb_analytics = $wpdb->prefix.'sgpb_analytics';
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed analytics table name.
 		$wpdb->query( $wpdb->prepare("DELETE FROM $tableName_sgpb_analytics WHERE target_id = %d AND  event_id NOT IN (7, 12, 13) LIMIT 100", $popupId) );
 	}
 

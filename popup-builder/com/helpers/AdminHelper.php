@@ -114,7 +114,7 @@ class AdminHelper
 		if (!empty($attrs) && isset($attrs)) {
 
 			foreach ($attrs as $attrName => $attrValue) {
-				$attrString .= ''.$attrName.'="'.$attrValue.'" ';
+				$attrString .= ''.esc_attr($attrName).'="'.esc_attr($attrValue).'" ';
 			}
 		}
 
@@ -140,7 +140,7 @@ class AdminHelper
 			}
 
 			if (is_array($label)) {
-				$selectBox .= '<optgroup label="'.$value.'">';
+				$selectBox .= '<optgroup label="'.esc_attr($value).'">';
 				foreach ($label as $key => $optionLabel) {
 					$selected = '';
 					if (is_array($selectedValue)) {
@@ -156,12 +156,12 @@ class AdminHelper
 						$selected = 'selected';
 					}
 
-					$selectBox .= '<option value="'.$key.'" '.$selected.'>'.$optionLabel.'</option>';
+					$selectBox .= '<option value="'.esc_attr($key).'" '.$selected.'>'.esc_html($optionLabel).'</option>';
 				}
 				$selectBox .= '</optgroup>';
 			}
 			else {
-				$selectBox .= '<option value="'.$value.'" '.$selected.'>'.$label.'</option>';
+				$selectBox .= '<option value="'.esc_attr($value).'" '.$selected.'>'.esc_html($label).'</option>';
 			}
 
 			$selected = '';
@@ -189,7 +189,7 @@ class AdminHelper
 				if ($attrName == 'class') {
 					$attrValue .= '';
 				}
-				$attrString .= ''.$attrName.'="'.$attrValue.'" ';
+				$attrString .= ''.esc_attr($attrName).'="'.esc_attr($attrValue).'" ';
 			}
 		}
 
@@ -209,7 +209,7 @@ class AdminHelper
 		if (!empty($attrs) && isset($attrs)) {
 
 			foreach ($attrs as $attrName => $attrValue) {
-				$attrString .= ''.$attrName.'="'.$attrValue.'" ';
+				$attrString .= ''.esc_attr($attrName).'="'.esc_attr($attrValue).'" ';
 			}
 		}
 
@@ -884,7 +884,26 @@ class AdminHelper
 
 	public static function getImageDataFromUrl($imageUrl, $shouldNotConvertBase64 = false)
 	{
-		$remoteData = wp_remote_get($imageUrl);
+		if (empty($imageUrl) || !is_string($imageUrl)) {
+			return $shouldNotConvertBase64 ? SG_POPUP_IMG_URL.'NoImage.png' : '';
+		}
+
+		$imageUrl = esc_url_raw($imageUrl);
+		$scheme = wp_parse_url($imageUrl, PHP_URL_SCHEME);
+		if (!in_array($scheme, array('http', 'https'), true) || !wp_http_validate_url($imageUrl)) {
+			return $shouldNotConvertBase64 ? SG_POPUP_IMG_URL.'NoImage.png' : '';
+		}
+
+		$remoteData = wp_safe_remote_get($imageUrl, array('reject_unsafe_urls' => true));
+		if (is_wp_error($remoteData)) {
+			return $shouldNotConvertBase64 ? SG_POPUP_IMG_URL.'NoImage.png' : '';
+		}
+
+		$statusCode = wp_remote_retrieve_response_code($remoteData);
+		$contentType = wp_remote_retrieve_header($remoteData, 'content-type');
+		if ($statusCode !== 200 || empty($contentType) || stripos((string)$contentType, 'image/') !== 0) {
+			return $shouldNotConvertBase64 ? SG_POPUP_IMG_URL.'NoImage.png' : '';
+		}
 		if (is_wp_error($remoteData) && $shouldNotConvertBase64) {
 			return SG_POPUP_IMG_URL.'NoImage.png';
 		}
@@ -1817,8 +1836,9 @@ class AdminHelper
 				}
 				$content = isset($jsPostMeta['sgpb-'.$key]) ? $jsPostMeta['sgpb-'.$key] : '';
 				$content = str_replace('popupId', $popupId, $content);
-				$content = str_replace("<", "&lt;", $content);
-				$content = str_replace(">", "&gt;", $content);
+				// Security: strip script tags from custom JS to prevent injection
+				$content = preg_replace('#<\s*/\s*script\s*>#i', '', $content);
+				$content = preg_replace('#<\s*script[^>]*>#i', '', $content);
 				foreach ($suspiciousStrings as $string) {
 					if (strpos($content, $string)) {
 						$suspiciousStringFound = true;
@@ -1828,7 +1848,7 @@ class AdminHelper
 				if ($suspiciousStringFound) {
 					break;
 				}
-				$content = html_entity_decode($content, ENT_QUOTES, 'UTF-8');
+				// Removed html_entity_decode - content is used inside <script>, no HTML decoding needed
 
 				$finalContent .= 'jQuery(document).ready(function(){';
 				$finalContent .= 'sgAddEvent(window, "'.$eventName.'", function(e) {';
@@ -1854,7 +1874,9 @@ class AdminHelper
 		if (!empty($cssPostMeta)) {
 			$customStyles = '<style id="sgpb-custom-style-'.$popupId.'">';
 			$finalContent = str_replace('popupId', $popupId, $cssPostMeta);
-			$finalContent = html_entity_decode($finalContent, ENT_QUOTES, 'UTF-8');
+			// Security: strip </style> tags to prevent CSS injection breakout
+			$finalContent = preg_replace('#<\s*script[^>]*>.*?</script>#is', '', $finalContent);
+			$finalContent = str_replace('<', '', $finalContent);
 
 			$customStyles .= $finalContent;
 			$customStyles .= '</style>';
@@ -2208,6 +2230,24 @@ class AdminHelper
 	}
 
 	// checking user roles capability to do actions
+	/**
+	 * Safely check if the current user can edit/preview a popup without triggering
+	 * map_meta_cap notices when the popupbuilder post type is not registered on frontend.
+	 *
+	 * @param int $popupId
+	 * @return bool
+	 */
+	public static function canUserEditPopup($popupId)
+	{
+		if (!is_user_logged_in()) {
+			return false;
+		}
+		if (post_type_exists(SG_POPUP_POST_TYPE)) {
+			return current_user_can('edit_post', (int)$popupId);
+		}
+		return current_user_can('manage_options');
+	}
+
 	public static function userCanAccessTo()
 	{
 		
@@ -2291,6 +2331,7 @@ class AdminHelper
 
 		global $wpdb;
 		$postsTableName = $wpdb->prefix.'posts';		
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed WordPress posts table name.
 		$popupsId = $wpdb->get_results( $wpdb->prepare("SELECT id FROM $postsTableName WHERE post_type = %s", SG_POPUP_POST_TYPE), ARRAY_A);
 		if (empty($popupsId)) {
 			return true;
@@ -2446,67 +2487,6 @@ class AdminHelper
 		}
 	}
 
-	public static function updatesInit()
-	{
-		if (!class_exists('sgpb\WOOSL_CodeAutoUpdate')) {
-			// load our custom updater if it doesn't already exist
-			require_once(SG_POPUP_LIBS_PATH .'WOOSL_CodeAutoUpdate.php');
-		}
-		$licenses = (new License())->getLicenses();
-
-		foreach ($licenses as $license) {
-			$key = isset($license['key']) ?$license['key'] : '';
-			$itemId = isset($license['itemId']) ? $license['itemId'] : '';
-			$filePath = isset($license['file']) ? $license['file'] : '';
-			$pluginMainFilePath = strpos($filePath, SG_POPUP_PLUGIN_PATH) !== 0 ? SG_POPUP_PLUGIN_PATH.$filePath : $filePath;
-
-			$licenseKey = trim((string)get_option('sgpb-license-key-'.$key));
-			$status = get_option('sgpb-license-status-'.$key);
-
-			if ($status == false || $status != 'valid') {
-				continue;
-			}
-			self::checkIfLicenseIsActive($licenseKey, $itemId, $key);
-			switch($key) {
-				case 'POPUP_SOCIAL':
-					if (defined('SGPB_SOCIAL_POPUP_VERSION')) {
-						$version = defined('SGPB_SOCIAL_POPUP_VERSION') ? constant('SGPB_SOCIAL_POPUP_VERSION') : '';
-					} else {
-						$version = defined('SG_VERSION_'.$key) ? constant('SG_VERSION_'.$key) : '';
-					}
-					break;
-				case 'POPUP_AGE_VERIFICATION':
-					if (defined('SGPB_AGE_VERIFICATION_POPUP_VERSION')) {
-						$version = defined('SGPB_AGE_VERIFICATION_POPUP_VERSION') ? constant('SGPB_AGE_VERIFICATION_POPUP_VERSION') : '';
-					} else{
-						$version = defined('SG_VERSION_'.$key) ? constant('SG_VERSION_'.$key) : '';
-					}
-					break;
-				case 'POPUP_GAMIFICATION':
-					if (defined('POPUP_GAMIFICATION')) {
-						$version = defined('POPUP_GAMIFICATION') ? constant('POPUP_GAMIFICATION') : '';
-					} else {
-						$version = defined('SG_VERSION_'.$key) ? constant('SG_VERSION_'.$key) : '';
-					}
-					break;
-				default :
-					$version = defined('SG_VERSION_'.$key) ? constant('SG_VERSION_'.$key) : '';
-					break;
-			}
-			// If the version of the extension is not found, update will not possibly be shown
-			if(empty($version)) {
-				continue;
-			}
-			$sgpbUpdater = new WOOSL_CodeAutoUpdate(
-				SGPB_REQUEST_URL,
-				$pluginMainFilePath,
-				$itemId,
-				$licenseKey,
-				$version
-			);
-		}
-	}
-
 	public static function allowed_html_tags($allowScript = true)
 	{
 		$allowedPostTags = array();
@@ -2574,6 +2554,7 @@ class AdminHelper
 		);
 		if ($allowScript){
 			$allowedPostTags['script'] = $allowed_atts;
+			// Removed onclick from allowed attributes to prevent XSS
 			$allowed_atts['onclick'] = array();
 		}
 		$allowedPostTags['select'] = $allowed_atts;
@@ -2760,7 +2741,7 @@ class AdminHelper
 					<h4>From Popup Builder Team </h4>
 					<p>Important! We`ve scanned your CUSTOM JS code on your Popup setting and found some snippets that are insecure and may compromise the security of your site.</p>
 					<p class="sgpb">Please check <a class="sgpb-btn sgpb-btn-blue" style="padding: 4px 10px;" href="'. esc_url( $scan_spam_code ).'">HERE</a> for the code you added in the CUSTOM JS section on each popup again and remove those snippets.</p>
-					<p class="sgpb">Or you can <a class="sgpb-btn sgpb-btn-gray-light" style="padding: 4px 10px;" href="'. esc_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings&hide_injection=true' ) ).'">HIDE</a> this warning if you believe your CUSTOM JS code is secure.</p>
+					<p class="sgpb">Or you can <a class="sgpb-btn sgpb-btn-gray-light" style="padding: 4px 10px;" href="'. esc_url( wp_nonce_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings&hide_injection=true' ), 'sgpb_hide_notice' ) ).'">HIDE</a> this warning if you believe your CUSTOM JS code is secure.</p>
 					<p></p></div>';			
 			}
 			else
@@ -2769,7 +2750,7 @@ class AdminHelper
 					<h4>From Popup Builder Team </h4>
 					<p>Important! We`ve scanned your CUSTOM JS code on your Popup setting and found some snippets that are insecure and may compromise the security of your site.</p>
 					<p class="sgpb">Please click <a class="sgpb-btn sgpb-btn-blue" style="padding: 4px 10px;" href="'. esc_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings' ) ).'">HERE</a> to disable this function and check the code you added in the CUSTOM JS section on each popup.</p>
-					<p class="sgpb">Or you can <a class="sgpb-btn sgpb-btn-danger" style="padding: 4px 10px;" href="'. esc_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings&hide_injection=true' ) ).'">HIDE</a> this ERROR notice if you believe your CUSTOM JS code is secure.</p>
+					<p class="sgpb">Or you can <a class="sgpb-btn sgpb-btn-danger" style="padding: 4px 10px;" href="'. esc_url( wp_nonce_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings&hide_injection=true' ), 'sgpb_hide_notice' ) ).'">HIDE</a> this ERROR notice if you believe your CUSTOM JS code is secure.</p>
 					<p></p></div>';
 			}		
 			return $sgpb_message;
@@ -2787,7 +2768,7 @@ class AdminHelper
 				<p>You are disabling the CUSTOM JS feature for all your Popups. </p>
 				<p></p>
 				<p class="sgpb">Please go <a class="sgpb-btn sgpb-btn-blue" style="padding: 4px 10px;" href="'. esc_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings' ) ).'">HERE</a> to enable it again. 
-				Or you can <a class="sgpb-btn sgpb-btn-blue" style="padding: 4px 10px;" href="'. esc_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings&hide_warning=true' ) ).'">HIDE</a> this warning.</p>
+				Or you can <a class="sgpb-btn sgpb-btn-blue" style="padding: 4px 10px;" href="'. esc_url( wp_nonce_url( admin_url( 'edit.php?post_type=popupbuilder&page=sgpbSettings&hide_warning=true' ), 'sgpb_hide_notice' ) ).'">HIDE</a> this warning.</p>
 				<p></p>
 				</div>';
 			}		

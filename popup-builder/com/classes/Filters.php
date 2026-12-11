@@ -60,7 +60,7 @@ class Filters
 		add_filter('sgpbPopupExtraData', array($this, 'popupExtraDataRender'), 100, 2);
 		add_filter('wpml_link_to_translation', array($this, 'linkToTranslationWpml'), 30, 4);
 		add_filter('pll_get_post_types', array($this, 'enablePBpostTypeForTranslating'), 10, 2);
-		add_filter('site_transient_update_plugins', array($this, 'suppressFalseTranslationUpdates'), 10, 1);
+		add_action('upgrader_process_complete', array($this, 'syncTranslationRevisionDate'), 10, 2);
 	}
 
 	public function enablePBpostTypeForTranslating($postTypes, $isSettings)
@@ -71,51 +71,57 @@ class Filters
 	}
 
 	/**
-	 * Suppress false translation update notifications caused by WordPress.org
-	 * GlotPress metadata mismatch (API "updated" date is newer than the actual
-	 * PO-Revision-Date inside the downloaded .po file).
+	 * Sync PO-Revision-Date in downloaded .po files after translation updates
+	 * to prevent false update loops caused by GlotPress metadata mismatch.
 	 *
-	 * Logic: if the .mo file on disk was modified AFTER the API's "updated" date,
-	 * we already downloaded this package — suppress the false update.
-	 *
-	 * @param object $transient The update_plugins transient.
-	 * @return object Filtered transient.
+	 * @param object $upgrader   WP_Upgrader instance.
+	 * @param array  $hookExtra  Extra arguments passed to hooked filters.
 	 */
-	public function suppressFalseTranslationUpdates($transient)
+	public function syncTranslationRevisionDate($upgrader, $hookExtra)
 	{
-		if (empty($transient->translations)) {
-			return $transient;
+		if (empty($hookExtra['type']) || $hookExtra['type'] !== 'translation' || empty($hookExtra['translations']) || !is_array($hookExtra['translations'])) {
+			return;
 		}
 
-		foreach ($transient->translations as $key => $translation) {
-			if (!isset($translation['slug']) || $translation['slug'] !== 'popup-builder') {
+		global $wp_filesystem;
+		if (empty($wp_filesystem)) {
+			if (!function_exists('WP_Filesystem')) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+			}
+			WP_Filesystem();
+		}
+
+		if (empty($wp_filesystem)) {
+			return;
+		}
+
+		$nowDate = gmdate('Y-m-d H:i+0000');
+
+		foreach ($hookExtra['translations'] as $translation) {
+			if (empty($translation['type']) || $translation['type'] !== 'plugin' || empty($translation['slug']) || $translation['slug'] !== 'popup-builder') {
 				continue;
 			}
 
-			$lang = isset($translation['language']) ? $translation['language'] : '';
+			$lang = !empty($translation['language']) ? sanitize_file_name($translation['language']) : '';
 			if (empty($lang)) {
 				continue;
 			}
 
-			$moFile = WP_LANG_DIR . '/plugins/popup-builder-' . $lang . '.mo';
-			if (!file_exists($moFile)) {
+			$poFile = WP_LANG_DIR . '/plugins/popup-builder-' . $lang . '.po';
+			if (!$wp_filesystem->exists($poFile)) {
 				continue;
 			}
 
-			$fileMtime   = filemtime($moFile);
-			$apiUpdated  = isset($translation['updated']) ? strtotime($translation['updated']) : 0;
+			$content = $wp_filesystem->get_contents($poFile);
+			if (empty($content)) {
+				continue;
+			}
 
-			// If the file on disk was downloaded AFTER the API's "updated" date,
-			// we already have this package — the PO-Revision-Date mismatch
-			// means it's a GlotPress metadata issue, not an actual update.
-			if ($apiUpdated > 0 && $fileMtime > $apiUpdated) {
-				unset($transient->translations[$key]);
+			$updatedContent = preg_replace('/("PO-Revision-Date:\s*)[^\\\\"]+/', '${1}' . $nowDate, $content, 1);
+			if (is_string($updatedContent) && $updatedContent !== $content) {
+				$wp_filesystem->put_contents($poFile, $updatedContent, FS_CHMOD_FILE);
 			}
 		}
-
-		$transient->translations = array_values($transient->translations);
-
-		return $transient;
 	}
 
 	public function linkToTranslationWpml($link, $postId, $lang, $trid)
@@ -186,7 +192,7 @@ class Filters
 		*/
 		$buttonStyles .= 'display: none;';
 
-		$floatingButton = '<div class="'.$buttonClass.' sgpb-floating-button sg-popup-id-'.$popupId.'" style="'.$buttonStyles.'"><span class="sgpb-'.$popupOptions['sgpb-floating-button-style'].'-floating-button-text">'.$popupOptions['sgpb-floating-button-text'].'</span></div>';
+		$floatingButton = '<div class="'.$buttonClass.' sgpb-floating-button sg-popup-id-'.$popupId.'" style="'.$buttonStyles.'"><span class="sgpb-'.$popupOptions['sgpb-floating-button-style'].'-floating-button-text">'.esc_html($popupOptions['sgpb-floating-button-text']).'</span></div>';
 
 		return $floatingButton;
 	}

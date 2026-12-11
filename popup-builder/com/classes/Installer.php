@@ -13,6 +13,7 @@ class Installer
 
 		foreach ($tables as $table) {
 			$pbsgTableName = $wpdb->prefix.$blogId.$table;			
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS $pbsgTableName" );
 		}
 
@@ -76,23 +77,11 @@ class Installer
 
 		// get_current_blog_id() == 1 When plugin activated inside the child of multisite instance
 		if (is_multisite() && get_current_blog_id() == 1) {
-			global $wp_version;
-
-			if ($wp_version > '4.6.0') {
-				$sites = get_sites();
-			}
-			else {
-				$sites = wp_get_sites();
-			}
+			$sites = get_sites();
 
 			foreach ($sites as $site) {
 
-				if ($wp_version > '4.6.0') {
-					$blogId = $site->blog_id.'_';
-				}
-				else {
-					$blogId = $site['blog_id'].'_';
-				}
+				$blogId = (is_object($site) ? $site->blog_id : $site['blog_id']).'_';
 				// blog Id 1 for multisite main site
 				if ($blogId != 1) {
 					self::createTables($filteredTables, $blogId);
@@ -153,21 +142,10 @@ class Installer
 		self::deleteCustomTables();
 
 		if (is_multisite()) {
-			global $wp_version;
-			if ($wp_version > '4.6.0') {
-				$sites = get_sites();
-			}
-			else {
-				$sites = wp_get_sites();
-			}
+			$sites = get_sites();
 
 			foreach ($sites as $site) {
-				if ($wp_version > '4.6.0') {
-					$blogId = $site->blog_id.'_';
-				}
-				else {
-					$blogId = $site['blog_id'].'_';
-				}
+				$blogId = (is_object($site) ? $site->blog_id : $site['blog_id']).'_';
 				self::deleteCustomTables($blogId);
 			}
 		}
@@ -246,6 +224,7 @@ class Installer
 
 		foreach ($allTableNames as $tableName) {
 			$deleteTable = $wpdb->prefix.$blogId.$tableName;			
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$wpdb->query( "DROP TABLE $deleteTable" );
 		}
 

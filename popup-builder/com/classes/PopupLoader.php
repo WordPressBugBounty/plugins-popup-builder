@@ -55,20 +55,37 @@ class PopupLoader
 		if (isset($_GET['sg_popup_id']) || isset($_GET['sg_popup_preview_id']) || $currentUrl !== false) {
 			$args = array();
 			$previewPopups = array();
+			$isPreviewRequest = false;
 			$getterId = isset($_GET['sg_popup_id']) ? (int)sanitize_text_field( wp_unslash( $_GET['sg_popup_id'] ) ) : 0;
 			$previewedPopupId = isset($_GET['sg_popup_preview_id']) ? (int)sanitize_text_field( wp_unslash( $_GET['sg_popup_preview_id'] ) ) : 0;
 			if (isset($_GET['sg_popup_preview_id'])) {
 				$getterId = $previewedPopupId;
 				$args['is-preview'] = true;
+				$isPreviewRequest = true;
 			}
 			if (function_exists('sgpb\sgpGetCorrectPopupId')) {
 				$getterId = sgpGetCorrectPopupId($getterId);
 			}
 			if ($currentUrl !== false) {
 				$getterId = $previewedPopupId;
+				$isPreviewRequest = true;
 				if (isset($_GET['preview_id'])) {
 					$getterId = (int)sanitize_text_field( wp_unslash( $_GET['preview_id'] ) );
 				}
+			}
+
+			if (empty($getterId) || get_post_type($getterId) !== SG_POPUP_POST_TYPE) {
+				return $popupsToLoad;
+			}
+
+			// Preview mode requires edit capability on the target popup
+			if ($isPreviewRequest && !AdminHelper::canUserEditPopup($getterId)) {
+				return $popupsToLoad;
+			}
+
+			// Non-preview URL requests must only expose published popups unless visitor can edit/read it
+			if (!$isPreviewRequest && !AdminHelper::canUserEditPopup($getterId)) {
+				$args['status'] = array('publish');
 			}
 
 			$popupFromUrl = SGPopup::find($getterId, $args);

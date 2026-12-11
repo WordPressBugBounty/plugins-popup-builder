@@ -1063,7 +1063,7 @@ class SBPB_WP_Import extends WP_Importer
 	public function fetch_remote_file($url, $post)
 	{
 		// Extract the file name from the URL.
-		$path      = parse_url( $url, PHP_URL_PATH );
+		$path      = wp_parse_url( $url, PHP_URL_PATH );
 		$file_name = '';
 		if ( is_string( $path ) ) {
 			$file_name = basename( $path );

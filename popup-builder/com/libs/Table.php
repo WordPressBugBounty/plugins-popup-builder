@@ -117,6 +117,15 @@ class SGPBTable extends SGPBListTable
 		$orderby = isset($_GET['orderby']) ? sanitize_sql_orderby( wp_unslash( $_GET['orderby'] ) ) : 'ASC';
 		$order = isset($_GET['order']) ? sanitize_sql_orderby( wp_unslash( $_GET['order'] ) ) : '';
 
+		// Security: whitelist orderby against registered columns to prevent SQL injection
+		if (!empty($orderby) && !in_array($orderby, $this->columns, true)) {
+			$orderby = '';
+		}
+		// Whitelist order direction
+		if (!empty($order) && !in_array(strtoupper($order), array('ASC', 'DESC'), true)) {
+			$order = 'ASC';
+		}
+
 		if (isset($this->initialOrder) && empty($order)) {
 			foreach ($this->initialOrder as $key => $value) {
 				$order = $value;
@@ -125,7 +134,8 @@ class SGPBTable extends SGPBListTable
 		}
 
 		if (!empty($orderby) && !empty($order)) {
-			$query .= ' ORDER BY '.$orderby.' '.$order;
+			$safeOrder = (strtoupper($order) === 'DESC') ? 'DESC' : 'ASC';
+			$query .= ' ORDER BY ' . esc_sql($orderby) . ' ' . $safeOrder;
 		}
 		$this->set_pagination_args(array(
 			"total_items" => $totalItems,
@@ -141,14 +151,14 @@ class SGPBTable extends SGPBListTable
 		//adjust the query to take pagination into account
 		if (!empty($paged) && !empty($perPage)) {
 			$offset = ($paged - 1) * $perPage;
-			$query .= ' LIMIT '.(int)$offset.','.(int)$perPage;
+			$query .= $wpdb->prepare(' LIMIT %d, %d', (int)$offset, (int)$perPage);
 		}
 
 		$columns = $this->get_columns();
 		$hidden = array();
 		$sortable = $this->get_sortable_columns();
 		$this->_column_headers = array($columns, $hidden, $sortable);
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- No applicable variables for this query.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Whitelisted ORDER BY and prepared LIMIT.
 		$items = $wpdb->get_results( $query, ARRAY_N);
 		/*Remove popup data when its class does not exist.*/
 		$this->customizeRowsData($items);

@@ -1,5 +1,8 @@
 <?php
 namespace sgpb;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 class PopupBuilderActivePackage
 {

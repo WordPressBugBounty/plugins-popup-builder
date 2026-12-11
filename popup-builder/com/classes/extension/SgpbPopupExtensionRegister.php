@@ -6,14 +6,7 @@ class SgpbPopupExtensionRegister
 	public static function register($pluginName, $classPath, $className, $options = array())
 	{
 		if (is_multisite() && is_network_admin()) {
-			global $wp_version;
-
-			if ($wp_version > '4.6.0') {
-				$blogs = get_sites();
-			}
-			else {
-				$blogs = wp_get_sites();
-			}
+			$blogs = get_sites();
 
 			foreach ($blogs as $blog) {
 				/*  $blog -> List of WP_Site objects for wp > 4.6 otherwise, an associative array of WP_Site data as arrays. */
@@ -70,14 +63,7 @@ class SgpbPopupExtensionRegister
 	public static function remove($pluginName)
 	{
 		if (is_multisite() && is_network_admin()) {
-			global $wp_version;
-
-			if ($wp_version > '4.6.0') {
-				$blogs = get_sites();
-			}
-			else {
-				$blogs = wp_get_sites();
-			}
+			$blogs = get_sites();
 
 			foreach ($blogs as $blog) {
 				/*  $blog -> List of WP_Site objects for wp > 4.6 otherwise, an associative array of WP_Site data as arrays. */

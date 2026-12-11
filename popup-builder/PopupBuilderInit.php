@@ -1,5 +1,8 @@
 <?php
 namespace sgpb;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 use \SgpbPopupExtensionRegister;
 use sgpb\AdminHelper;
 
@@ -123,7 +126,7 @@ class PopupBuilderInit
 					deactivate_plugins($name);
 				}   
 			}			
-			wp_redirect( admin_url() . 'plugins.php?deactivate=true' );
+			wp_safe_redirect( admin_url() . 'plugins.php?deactivate=true' );
 			exit;
 		}
 	}

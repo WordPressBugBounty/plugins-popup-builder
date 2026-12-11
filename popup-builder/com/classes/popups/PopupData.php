@@ -19,10 +19,12 @@ class PopupData
                         return null;
                 }
 
-                if (!array_key_exists($popupId, self::$popupData)) {
-                        self::$popupData[$popupId] = SGPopup::getSavedData($popupId, $saveMode);
+                $cacheKey = $popupId . $saveMode;
+
+                if (!array_key_exists($cacheKey, self::$popupData)) {
+                        self::$popupData[$cacheKey] = SGPopup::getSavedData($popupId, $saveMode);
                 }
 
-                return self::$popupData[$popupId];
+                return self::$popupData[$cacheKey];
         }
 }

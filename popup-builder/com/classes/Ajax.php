@@ -181,28 +181,48 @@ class Ajax
 			}
 		}
 		
-		if (!isset($_POST['post_ID'])){
-			wp_die(0);
-		}
-		$popupId = (int)sanitize_text_field( wp_unslash( $_POST['post_ID'] ) );
-		$postStatus = get_post_status($popupId);
-		if($postStatus == 'publish') {
-			wp_die('');
-		}
-
-		if(!isset($_POST['allPopupData'])) {
+		if (!isset($_POST['allPopupData']) || !is_array($_POST['allPopupData'])) {
+			if (!isset($_POST['post_ID'])) {
+				wp_die(0);
+			}
+			$popupId = (int)sanitize_text_field( wp_unslash( $_POST['post_ID'] ) );
+			if (empty($popupId) || !AdminHelper::canUserEditPopup($popupId) || get_post_type($popupId) !== SG_POPUP_POST_TYPE) {
+				wp_die(esc_html__('You do not have permission to do this action!', 'popup-builder'));
+			}
 			wp_die(true);
 		}
+
 		// we will use array_walk_recursive method for sanitizing current data because we can receive an multidimensional array!
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$allPopupData = $_POST['allPopupData'];
 		array_walk_recursive($allPopupData, function(&$item){
 			$item = sanitize_text_field( wp_unslash( $item ) );
 		});
-		
+
 		$popupData = SGPopup::parsePopupDataFromData($allPopupData);
+
+		$popupId = isset($_POST['post_ID'])
+			? (int)sanitize_text_field( wp_unslash( $_POST['post_ID'] ) )
+			: (isset($popupData['sgpb-post-id']) ? (int)$popupData['sgpb-post-id'] : 0);
+
+		if (empty($popupId)) {
+			wp_die(0);
+		}
+		if (!AdminHelper::canUserEditPopup($popupId) || get_post_type($popupId) !== SG_POPUP_POST_TYPE) {
+			wp_die(esc_html__('You do not have permission to do this action!', 'popup-builder'));
+		}
+		$postStatus = get_post_status($popupId);
+		if ($postStatus == 'publish') {
+			wp_die('');
+		}
+
+		// Pin target post ID to the authorized $popupId so allPopupData cannot redirect writes to another post
+		$popupData['sgpb-post-id'] = $popupId;
 		do_action('save_post_popupbuilder');
-		
+
+		if (empty($popupData['sgpb-type'])) {
+			wp_die(0);
+		}
 		$popupType = $popupData['sgpb-type'];
 		$popupClassName = SGPopup::getPopupClassNameFormType($popupType);
 		$popupClassPath = SGPopup::getPopupTypeClassPath($popupType);		
@@ -315,8 +335,11 @@ class Ajax
 
 		$tableName = $wpdb->prefix.'sgpb_analytics';
 		$popupId = (int)sanitize_text_field( wp_unslash( $_POST['popupId'] ) );
+		if (empty($popupId) || !AdminHelper::canUserEditPopup($popupId) || get_post_type($popupId) !== SG_POPUP_POST_TYPE) {
+			wp_die(esc_html__('You do not have permission to do this action!', 'popup-builder'));
+		}
 		$allPopupsCount = get_option('SgpbCounter');
-		if($wpdb->get_var("SHOW TABLES LIKE '$tableName'") == $tableName) {
+		if($wpdb->get_var( $wpdb->prepare("SHOW TABLES LIKE %s", $tableName) ) == $tableName) {
 			SGPopup::deleteAnalyticsDataByPopupId($popupId);
 		}
 		if(empty($allPopupsCount)) {
@@ -327,7 +350,7 @@ class Ajax
 		if(isset($allPopupsCount[$popupId])) {
 			$allPopupsCount[$popupId] = 0;
 		}
-		if($wpdb->get_var("SHOW TABLES LIKE '$tableName'") == $tableName) {
+		if($wpdb->get_var( $wpdb->prepare("SHOW TABLES LIKE %s", $tableName) ) == $tableName) {
 			$popupAnalyticsData = $wpdb->get_var( $wpdb->prepare(' DELETE FROM '.$wpdb->prefix.'sgpb_analytics WHERE target_id = %d AND event_id NOT IN (7, 12, 13)', $popupId));
 		}
 		
@@ -876,8 +899,13 @@ class Ajax
 		}	
 		$url = isset($_POST['iframeUrl']) ? esc_url_raw(  wp_unslash( $_POST['iframeUrl'] ) ) : '';
 		$status = SGPB_AJAX_STATUS_FALSE;
+		$scheme = wp_parse_url($url, PHP_URL_SCHEME);
+		if (empty($url) || !in_array($scheme, array('http', 'https'), true)) {
+			echo esc_html($status);
+			wp_die();
+		}
 
-		$remoteGet = wp_remote_get($url);
+		$remoteGet = wp_safe_remote_get($url);
 
 		if(is_array($remoteGet) && !empty($remoteGet['headers']['x-frame-options'])) {
 			$siteUrl = isset($_POST['siteUrl']) ? esc_url_raw( wp_unslash( $_POST['siteUrl'] ) ) : '';
@@ -920,6 +948,9 @@ class Ajax
 			wp_die(esc_html(SGPB_AJAX_STATUS_FALSE));
 		}
 		$popupId = (int)sanitize_text_field( wp_unslash( $_POST['popupId'] ) );
+		if (empty($popupId) || !AdminHelper::canUserEditPopup($popupId) || get_post_type($popupId) !== SG_POPUP_POST_TYPE) {
+			wp_die(esc_html(SGPB_AJAX_STATUS_FALSE));
+		}
 		$obj = SGPopup::find($popupId);
 		$isDraft = '';
 		$postStatus = get_post_status($popupId);
@@ -1125,13 +1156,18 @@ class Ajax
 
 	private function selectFromPost($postTypeName, $search)
 	{
+		$allowedPostTypes = get_post_types(array('public' => true), 'names');
+		if (!in_array($postTypeName, $allowedPostTypes, true)) {
+			return array();
+		}
 		$args = array(
 			's'              => $search,
 			'search_columns' => array( 'post_title' ),
 			'post__in'       => !empty($_REQUEST['include']) ? array_map('intval', $_REQUEST['include']) : null,
 			'page'           => !empty($_REQUEST['page']) ? absint($_REQUEST['page']) : null,
 			'posts_per_page' => 30,
-			'post_type'      => $postTypeName
+			'post_type'      => $postTypeName,
+			'post_status'    => 'publish'
 		);
 		$searchResults = SGPBConfigDataHelper::getPostTypeData($args);
 

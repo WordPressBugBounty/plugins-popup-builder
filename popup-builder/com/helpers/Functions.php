@@ -190,7 +190,7 @@ class Functions
 		$result = $wpdb->get_results( $wpdb->prepare( "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s" , $dbName), ARRAY_A);
 		if (!empty($result)) {
 			$usersTableName = $wpdb->prefix."users";			
-			$result = $wpdb->get_results( $wpdb->prepare( "SHOW TABLE STATUS WHERE Name = '$usersTableName' AND Engine = %s", 'MyISAM' ), ARRAY_A);
+			$result = $wpdb->get_results( $wpdb->prepare( "SHOW TABLE STATUS WHERE Name = %s AND Engine = %s", $usersTableName, 'MyISAM' ), ARRAY_A);
 			if (isset($result[0]['Engine']) && $result[0]['Engine'] == 'MyISAM') {
 				$engine = 'MyISAM';
 			}

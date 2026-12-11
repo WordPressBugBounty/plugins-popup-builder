@@ -97,7 +97,7 @@ class Updates
 			$message = __('You do not have permission to access this page!', 'popup-builder');
 			$baseUrl = admin_url('edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SGPB_POPUP_LICENSE);
 			$redirect = add_query_arg(array('message' => urlencode($message)), $baseUrl);
-			wp_redirect($redirect);
+			wp_safe_redirect($redirect);
 			exit();
 		}		
 	}
@@ -145,7 +145,7 @@ class Updates
 									delete_option('SGPB_INACTIVE_EXTENSIONS');
 								}
 
-								wp_redirect(admin_url('edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SGPB_POPUP_LICENSE));
+								wp_safe_redirect(admin_url('edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SGPB_POPUP_LICENSE));
 								exit();
 							}
 						}
@@ -154,7 +154,7 @@ class Updates
 					$message = __('An error occurred, please try again.', 'popup-builder');
 					$baseUrl = admin_url('edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SGPB_POPUP_LICENSE);
 					$redirect = add_query_arg(array('sl_activation' => 'false', 'message' => urlencode($message)), $baseUrl);
-					wp_redirect($redirect);
+					wp_safe_redirect($redirect);
 					exit();
 				}
 
@@ -175,7 +175,7 @@ class Updates
 						$message = __('An error occurred, please try again.', 'popup-builder');
 						$baseUrl = admin_url('edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SGPB_POPUP_LICENSE);
 						$redirect = add_query_arg(array('message' => urlencode($message)), $baseUrl);
-						wp_redirect($redirect);
+						wp_safe_redirect($redirect);
 						exit();
 					}
 					else {
@@ -186,7 +186,7 @@ class Updates
 						}
 						update_option('sgpb-license-status-'.$key, $status);
 						update_option('SGPB_INACTIVE_EXTENSIONS', 'inactive');
-						wp_redirect(admin_url('edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SGPB_POPUP_LICENSE));
+						wp_safe_redirect(admin_url('edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SGPB_POPUP_LICENSE));
 						exit();
 					}
 				}

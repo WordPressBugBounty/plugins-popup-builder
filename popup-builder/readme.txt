@@ -5,10 +5,10 @@ Author URI: https://popup-builder.com
 Plugin URI: https://popup-builder.com
 Donate link: https://popup-builder.com
 Tags: popup, pop up, wordpress popup, popup maker, popup builder
-Requires at least: 4.2
-Tested up to: 7.0.1
-Requires PHP: 5.3.3
-Stable tag: 4.4.6
+Requires at least: 5.3
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 4.4.9
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,21 @@ Go to the Popup Builder settings and set your desired options.
 14. Registration popup
 
 == Changelog ==
+
+= 4.4.9 =
+* Security: Fixed Unauthenticated Draft and Private Popup Content Disclosure via the `sg_popup_id` parameter.
+* Security: Fixed Authenticated Private and Draft Post Content Disclosure via Popup Preview (`sg_popup_preview_id`).
+* Security: Fixed Authenticated Subscriber Data and System Info Disclosure via `admin_post_` export handlers (CVE-2026-16059) by adding `manage_options` capability and nonce verification. Thanks to Muni Nitish Kumar Yaddala for reporting this issue.
+* Security: Fixed Admin+ SSRF in `AdminHelper::getImageDataFromUrl()` using `wp_safe_remote_get()` and strict URL/MIME validation.
+* Improved: Moved commercial add-on auto-updater (`WOOSL_CodeAutoUpdate`) out of the Free plugin into `Popup Builder Pro` for WordPress.org compliance.
+
+= 4.4.8 =
+* Security: Fixed Contributor+ Stored Cross-Site Scripting (XSS) via the popup shortcode.
+
+= 4.4.7 =
+* Security: Fixed unauthenticated Reflected Cross-Site Scripting (XSS) on the popup edit screen via the post query parameter
+* Fixed: "Preview in new tab" not showing popup for published popups (preview data fallback)
+* Improved: Full PHP 8.3 and 8.4 compatibility across core files 
 
 = 4.4.6 =
 * Security: Fixed stored XSS via the subscription form first name and last name fields (names are now sanitized on save and escaped in the Subscribers table)

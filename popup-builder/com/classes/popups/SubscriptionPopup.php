@@ -409,10 +409,10 @@ class SubscriptionPopup extends SGPopup
 			}
 
 			if ($type == 'email') {
-				$rules .= '"'.$name.'": {required: true, email: true},';
-				$messages .= '"'.$name.'": {
-					"required": "'.$requiredMessage.'",
-					"email": "'.$emailMessage.'"
+				$rules .= '"'.esc_js($name).'": {required: true, email: true},';
+				$messages .= '"'.esc_js($name).'": {
+					"required": "'.esc_js($requiredMessage).'",
+					"email": "'.esc_js($emailMessage).'"
 				},';
 				continue;
 			}
@@ -421,8 +421,8 @@ class SubscriptionPopup extends SGPopup
 				continue;
 			}
 
-			$messages .= '"'.$name.'": "'.$requiredMessage.'",';
-			$rules .= '"'.$name.'" : "required",';
+			$messages .= '"'.esc_js($name).'": "'.esc_js($requiredMessage).'",';
+			$rules .= '"'.esc_js($name).'" : "required",';
 
 		}
 		$rules = rtrim($rules, ',');
@@ -640,6 +640,7 @@ class SubscriptionPopup extends SGPopup
 	{
 		global $wpdb;
 		$subscribersTableName = $wpdb->prefix.SGPB_SUBSCRIBERS_TABLE_NAME;
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$count = $wpdb->get_var("SELECT COUNT(*) FROM $subscribersTableName");
 
 		return (int)$count;
@@ -678,6 +679,7 @@ class SubscriptionPopup extends SGPopup
 		$subsDateList = array();
 		global $wpdb;
 		$subscribersTableName = $wpdb->prefix.SGPB_SUBSCRIBERS_TABLE_NAME;
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$subscriptionPopups = $wpdb->get_results( "SELECT id, cDate FROM $subscribersTableName", ARRAY_A);
 
 		foreach ($subscriptionPopups as $subscriptionForm) {

@@ -1,5 +1,8 @@
 <?php
 namespace sgpb;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 require_once(dirname(__FILE__).'/SGPopup.php');
 
 class FblikePopup extends SGPopup

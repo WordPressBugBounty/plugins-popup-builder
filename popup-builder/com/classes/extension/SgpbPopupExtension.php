@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 require_once(SG_POPUP_EXTENSION_PATH.'SgpbIPopupExtension.php');
 use sgpb\AdminHelper;

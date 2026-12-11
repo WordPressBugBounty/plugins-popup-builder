@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 require_once(SG_POPUP_CLASSES_PATH.'/Ajax.php');
 require_once(SG_POPUP_HELPERS_PATH.'AdminHelper.php');
 
@@ -164,11 +167,11 @@ class SGPBSubscribers extends SGPBTable
 				else {
 					$selected = '';
 				}
-				$gotDateList .= '<option value="'.$date['date-value'].'"'.$selected.'>'.$date['date-title'].'</option>';
+				$gotDateList .= '<option value="'.esc_attr($date['date-value']).'"'.$selected.'>'.esc_html($date['date-title']).'</option>';
 			}
 			if (empty($subscribersDates)) {
 				$dateValue = isset($date) && isset($date['date-value']) ? $date['date-value'] : '';
-				$gotDateList = '<option value="'.$dateValue.'"'.$selected.'>'.__('Date', 'popup-builder').'</option>';
+				$gotDateList = '<option value="'.esc_attr($dateValue).'"'.$selected.'>'.__('Date', 'popup-builder').'</option>';
 			}
 			echo wp_kses($dateList.$gotDateList, $allowed_html);
 			?>

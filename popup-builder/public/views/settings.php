@@ -27,12 +27,12 @@ if (get_option('sgpb-disable-enctyption-data')) {
 $systemInfo = AdminHelper::getSystemInfoText();
 $userSavedRoles = get_option('sgpb-user-roles');
 
-if( isset( $_GET['hide_warning'] ) && $_GET['hide_warning'] == true )
+if( isset( $_GET['hide_warning'] ) && $_GET['hide_warning'] == true && isset( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'sgpb_hide_notice' ) )
 {
 	update_option('sgpb-hide_disable-custom-js-warning', 1);
 	echo '<style>.notice_sgpb.sgpb_dsiable_notice{ display: none !important;}</style>';
 }
-if( isset( $_GET['hide_injection'] ) && $_GET['hide_injection'] == true )
+if( isset( $_GET['hide_injection'] ) && $_GET['hide_injection'] == true && isset( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'sgpb_hide_notice' ) )
 {
 	update_option('sgpb-hide_disable-injection-warning', 1);
 	echo '<style>.notice_sgpb.sgpb_injecttion_notice{ display: none !important;}</style>';

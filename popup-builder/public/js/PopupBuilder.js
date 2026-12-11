@@ -2494,7 +2494,9 @@ SgpbEventListener.prototype.eventListener = function(eventData)
 		return false;
 	}
 	try {
-		eval('this.'+eventName)(this, eventData);
+		if (typeof this[eventName] === 'function') {
+			this[eventName](this, eventData);
+		}
 	}
 	catch (err) {
 		console.log(err)

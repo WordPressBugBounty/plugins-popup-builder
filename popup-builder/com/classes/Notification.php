@@ -68,6 +68,8 @@ class Notification
 		$style = 'style="border-color: '.$color.';"';
 		$priority = $this->getPriority();
 		$message = $this->getMessage();
+		// Security: strip <script> tags but allow <style> (used by notification UI)
+		$message = preg_replace('#<\s*script[^>]*>.*?<\/\s*script\s*>#is', '', $message);
 		$btnHtml = $this->getCloseBtnById($id);
 		$content = '<div class="sgpb-single-notification-wrapper">
 						<div class="sgpb-single-notification" '.$style.'>

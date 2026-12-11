@@ -18,13 +18,17 @@ $savedData = get_post_meta($popupId , 'sg_popup_scripts', true);
 <div class="sgpb-wrapper sgpb-customJsOrCss">
 	<p class="sgpb-customJsOrCss_text"><?php esc_html_e('This section is for adding custom codes (CSS or JS) for the popup, it requires some coding knowledge', 'popup-builder');?>.</p>
 	<p class="sgpb-customJsOrCss_text"><?php esc_html_e('You may use your custom codes for extra actions connected to the popup opening (before, after, etc.) in the fields below', 'popup-builder');?>.</p>
+	<?php $canUseCustomJs = current_user_can('unfiltered_html'); ?>
 	<!-- editor buttons -->
 	<div class="sgpb-tabs sgpb-margin-y-30">
-		<span class="sgpb-tab-link sgpb-tab-active sgpb-tab-1" onclick="SGPBBackend.prototype.changeTab(1)">JS</span>
-		<span class="sgpb-tab-link sgpb-tab-2" onclick="SGPBBackend.prototype.changeTab(2)">CSS</span>
+		<?php if ($canUseCustomJs) : ?>
+			<span class="sgpb-tab-link sgpb-tab-active sgpb-tab-1" onclick="SGPBBackend.prototype.changeTab(1)">JS</span>
+		<?php endif; ?>
+		<span class="sgpb-tab-link <?php echo !$canUseCustomJs ? 'sgpb-tab-active ' : ''; ?>sgpb-tab-2" onclick="SGPBBackend.prototype.changeTab(2)">CSS</span>
 	</div>
 
 	<div class="sgpb-editor sgpb-tabs-content">
+		<?php if ($canUseCustomJs) : ?>
 		<!-- JS editor content -->
 		<div id="sgpb-editor-options-tab-content-wrapper-1" class="sgpb-editor-options-tab-content-wrapper sgpb-padding-right-40 sgpb-margin-y-20" style="display: block;">
 			<?php
@@ -95,9 +99,10 @@ $savedData = get_post_meta($popupId , 'sg_popup_scripts', true);
 					</div>
 			<?php } ?>
 		</div>
+		<?php endif; ?>
 
 		<!-- CSS editor content -->
-		<div id="sgpb-editor-options-tab-content-wrapper-2" class="sgpb-editor-options-tab-content-wrapper sgpb-padding-right-40 sgpb-margin-y-20" style="display: none;">
+		<div id="sgpb-editor-options-tab-content-wrapper-2" class="sgpb-editor-options-tab-content-wrapper sgpb-padding-right-40 sgpb-margin-y-20" style="display: <?php echo $canUseCustomJs ? 'none' : 'block'; ?>;">
 			<?php
 				foreach ($cssDefaultData['description'] as $text) { ?>
 					<div><?php echo wp_kses($text, 'post'); ?></div>

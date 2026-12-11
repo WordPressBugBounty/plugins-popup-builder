@@ -387,12 +387,12 @@ class RegisterPostType
 
 	public function supportLink()
 	{
-		wp_redirect(SG_POPUP_SUPPORT_URL);
+		wp_safe_redirect(SG_POPUP_SUPPORT_URL);
 	}
 
 	public function extendLink()
 	{
-		wp_redirect(SG_POPUP_EXTENSIONS_URL);
+		wp_safe_redirect(SG_POPUP_EXTENSIONS_URL);
 	}
 
 	public function addOptionsMetaBox()

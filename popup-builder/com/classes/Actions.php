@@ -25,9 +25,6 @@ class Actions
 		add_action('init', array($this, 'wpInit'), 100);
 		add_action('init', array($this, 'callUnsubcribeUserByEmail'), 9999);
 		add_action('admin_init', array($this, 'postTypeInit'), 9999);
-		if (method_exists('sgpb\AdminHelper', 'updatesInit') && !has_action('admin_init', array( 'sgpb\AdminHelper', 'updatesInit'))){
-			add_action('admin_init', array( 'sgpb\AdminHelper', 'updatesInit'), 9999);
-		}
 		add_action('admin_menu', array($this, 'addSubMenu'));
 		add_action('admin_menu', array($this, 'supportLinks'), 999);
 		add_action('admin_head', array($this, 'showPreviewButtonAfterPopupPublish'));
@@ -357,7 +354,7 @@ class Actions
 				'aweber',
 			);
 			if (!in_array($_GET['sgpb_type'], $fields)){
-				wp_redirect(get_home_url());
+				wp_safe_redirect(get_home_url());
 				exit();
 			}
 		}
@@ -421,7 +418,7 @@ class Actions
 				// it's for seo optimization
 				status_header(301);
 				$homeURL = home_url();
-				wp_redirect($homeURL);
+				wp_safe_redirect($homeURL);
 				exit();
 			}
 		}
@@ -633,10 +630,48 @@ class Actions
 		}
 	}
 
+	/**
+	 * Validate and sanitize shortcode event attribute against dynamic and core allowed events.
+	 *
+	 * @param mixed $rawEvent
+	 * @return string
+	 */
+	private function sanitizeShortcodeEvent($rawEvent)
+	{
+		if (empty($rawEvent) || !is_string($rawEvent)) {
+			return '';
+		}
+
+		global $SGPB_DATA_CONFIG_ARRAY;
+		if (empty($SGPB_DATA_CONFIG_ARRAY['events']['paramsData']['param']) && class_exists('\SgpbDataConfig')) {
+			\SgpbDataConfig::conditionInit();
+		}
+
+		$dynamicEvents = array();
+		if (!empty($SGPB_DATA_CONFIG_ARRAY['events']['paramsData']['param']) && is_array($SGPB_DATA_CONFIG_ARRAY['events']['paramsData']['param'])) {
+			$dynamicEvents = array_keys($SGPB_DATA_CONFIG_ARRAY['events']['paramsData']['param']);
+		}
+
+		$baseEvents = array('load', 'click', 'hover', 'insideclick', 'confirm', 'onload', 'onclick', 'onhover', 'inherit');
+		$allowedEvents = array_unique(array_merge($baseEvents, $dynamicEvents));
+		$allowedEvents = apply_filters('sgpbAllowedShortcodeEvents', $allowedEvents);
+
+		$rawEvent = sanitize_text_field($rawEvent);
+		if (!preg_match('/^[a-zA-Z0-9_]+$/', $rawEvent) || !in_array($rawEvent, $allowedEvents, true)) {
+			return 'click';
+		}
+
+		return $rawEvent;
+	}
+
 	public function sgpbPopupShortcode($args, $content)
 	{
 		if (empty($args) || empty($args['id'])) {
 			return $content;
+		}
+
+		if (isset($args['event'])) {
+			$args['event'] = $this->sanitizeShortcodeEvent($args['event']);
 		}
 
 		$oldShortcode = isset($args['event']) && $args['event'] === 'onload';
@@ -727,7 +762,8 @@ class Actions
 					if (empty($attrs['id'])) {
 						continue;
 					}
-					$shortcodeContent = SGPopup::renderPopupContentShortcode($content, $attrs['id'], $attrs['event'], $attrs);
+					$nestedEvent = isset($attrs['event']) ? $this->sanitizeShortcodeEvent($attrs['event']) : '';
+					$shortcodeContent = SGPopup::renderPopupContentShortcode($content, (int)$attrs['id'], $nestedEvent, $attrs);
 					break;
 				}
 			}
@@ -1212,7 +1248,7 @@ class Actions
 		/* In preview mode saveMode should be true*/
 		if ((!empty($post) && $post->post_type == SG_POPUP_POST_TYPE) || $saveMode || (empty($post) && !$saveMode)) {
 			if (!$allowToAction) {
-				wp_redirect(get_home_url());
+				wp_safe_redirect(get_home_url());
 				exit();
 			}
 			if (!empty($postData['sgpb-type'])) {
@@ -1424,11 +1460,11 @@ class Actions
 					$sendBack = remove_query_arg(array('trashed', 'untrashed', 'deleted', 'cloned', 'ids'), $sendBack);
 				}
 				// Redirect to the post list screen
-				wp_redirect(add_query_arg(array('cloned' => 1, 'ids' => $post->ID), $sendBack));
+				wp_safe_redirect(add_query_arg(array('cloned' => 1, 'ids' => $post->ID), $sendBack));
 			}
 			else {
 				// Redirect to the edit screen for the new draft post
-				wp_redirect(add_query_arg(array('cloned' => 1, 'ids' => $post->ID), admin_url('post.php?action=edit&post='.$newId)));
+				wp_safe_redirect(add_query_arg(array('cloned' => 1, 'ids' => $post->ID), admin_url('post.php?action=edit&post='.$newId)));
 			}
 			exit;
 
@@ -1655,10 +1691,10 @@ class Actions
 	public function getSubscribersCsvFile()
 	{
 		global $wpdb;
-		$allowToAction = AdminHelper::userCanAccessTo();
-		if (!$allowToAction) {
+		$nonce = isset($_GET['_wpnonce']) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		if (!current_user_can('manage_options') || !wp_verify_nonce($nonce, SG_AJAX_NONCE)) {
 
-			wp_redirect(get_home_url());
+			wp_safe_redirect(get_home_url());
 			exit();
 		}
 		$fields = $this->subscriberFields();
@@ -1666,16 +1702,17 @@ class Actions
 		if (isset($_GET['orderby']) && !empty($_GET['orderby'])) {
 			$orderBy = sanitize_text_field( wp_unslash( $_GET['orderby'] ) );
 			if (!in_array($orderBy, $fields)){
-				wp_redirect(get_home_url());
+				wp_safe_redirect(get_home_url());
 				exit();
 			}
 			if (isset($_GET['order']) && !empty($_GET['order'])) {
 				$order = array('ASC', 'DESC');
 				if (!in_array(sanitize_text_field($_GET['order']), $order)){
-					wp_redirect(get_home_url());
+					wp_safe_redirect(get_home_url());
 					exit();
 				}
-				$query .= ' ORDER BY '.$orderBy.' '.sanitize_text_field( wp_unslash( $_GET['order'] ) );
+				$safeOrder = (strtoupper(sanitize_text_field(wp_unslash($_GET['order']))) === 'DESC') ? 'DESC' : 'ASC';
+				$query .= ' ORDER BY ' . esc_sql($orderBy) . ' ' . $safeOrder;
 			}
 		}
 		$content = '';
@@ -1687,13 +1724,18 @@ class Actions
 			}
 		}
 		$content .= "\n";
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- No applicable variables for this query.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Whitelisted ORDER BY and prepared query.
 		$subscribers = $wpdb->get_results($query, ARRAY_A);
 
 		$subscribers = apply_filters('sgpbSubscribersCsv', $subscribers);
 
 		foreach($subscribers as $values) {
 			foreach ($values as $key => $value) {
+				// RFC 4180: quote cells containing a comma, quote or line break so columns don't shift
+				$value = (string)$value;
+				if (preg_match('/[",\r\n]/', $value)) {
+					$value = '"'.str_replace('"', '""', $value).'"';
+				}
 				$content .= $value;
 				if ($key != 'subscriptionTitle') {
 					$content .= ',';
@@ -1717,12 +1759,13 @@ class Actions
 		header('Content-Disposition: attachment; filename=subscribersList.csv;');
 		header('Content-Transfer-Encoding: binary');
 		echo wp_kses($content, AdminHelper::allowed_html_tags());
+		exit();
 	}
 
 	public function getSystemInfoFile()
 	{
-		$allowToAction = AdminHelper::userCanAccessTo();
-		if (!$allowToAction) {
+		$nonce = isset($_GET['_wpnonce']) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		if (!current_user_can('manage_options') || !wp_verify_nonce($nonce, SG_AJAX_NONCE)) {
 			return false;
 		}
 
@@ -1737,6 +1780,7 @@ class Actions
 		header('Content-Transfer-Encoding: binary');
 
 		echo wp_kses($content, AdminHelper::allowed_html_tags());
+		exit();
 	}
 
 	public function saveSettings()
@@ -1744,7 +1788,7 @@ class Actions
 		$allowToAction = AdminHelper::userCanAccessTo();
 		$nonce = isset($_POST['sgpb_saveSettings_nonce']) ? sanitize_text_field( wp_unslash( $_POST['sgpb_saveSettings_nonce'] ) ) : '';
 		if (!$allowToAction || !wp_verify_nonce($nonce, 'sgpbSaveSettings')) {
-			wp_redirect(get_home_url());
+			wp_safe_redirect(get_home_url());
 			exit();
 		}
 
@@ -1789,7 +1833,7 @@ class Actions
 		update_option('sgpb-secret-code', $secret_keycode);
 		AdminHelper::filterUserCapabilitiesForTheUserRoles('save');
 
-		wp_redirect(admin_url().'edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SG_POPUP_SETTINGS_PAGE);
+		wp_safe_redirect(admin_url().'edit.php?post_type='.SG_POPUP_POST_TYPE.'&page='.SG_POPUP_SETTINGS_PAGE);
 	}
 
 	/*
@@ -1928,11 +1972,11 @@ class Actions
 		$info = array();
 		foreach ($popupIds as $popupId) {
 			$options = SGPopup::getPopupOptionsById($popupId, '');
-			$type = (is_array($options) && !empty($options['sgpb-type'])) ? $options['sgpb-type'] : __('unknown', SG_POPUP_TEXT_DOMAIN);
+			$type = (is_array($options) && !empty($options['sgpb-type'])) ? $options['sgpb-type'] : __('unknown', 'popup-builder');
 			$title = get_the_title($popupId);
 			$info[] = array(
 				'id'    => $popupId,
-				'title' => $title !== '' ? $title : __('(no title)', SG_POPUP_TEXT_DOMAIN),
+				'title' => $title !== '' ? $title : __('(no title)', 'popup-builder'),
 				'type'  => $type,
 			);
 		}
@@ -1971,7 +2015,7 @@ class Actions
 						'%d popup is hidden because its popup type is disabled. It will not be shown on the front end.',
 						'%d popups are hidden because their popup type is disabled. They will not be shown on the front end.',
 						count($hiddenIds),
-						SG_POPUP_TEXT_DOMAIN
+						'popup-builder'
 					),
 					count($hiddenIds)
 				));
@@ -1982,13 +2026,13 @@ class Actions
 					<li>
 						<strong><?php echo esc_html($hiddenPopup['title']); ?></strong>
 						(ID: <?php echo (int) $hiddenPopup['id']; ?>)
-						&ndash; <?php esc_html_e('Type', SG_POPUP_TEXT_DOMAIN); ?>:
+						&ndash; <?php esc_html_e('Type', 'popup-builder'); ?>:
 						<code><?php echo esc_html($hiddenPopup['type']); ?></code>
 					</li>
 				<?php endforeach; ?>
 			</ul>
 			<p>
-				<a href="<?php echo esc_url($trashUrl); ?>"><?php esc_html_e('Move them to trash', SG_POPUP_TEXT_DOMAIN); ?></a>
+				<a href="<?php echo esc_url($trashUrl); ?>"><?php esc_html_e('Move them to trash', 'popup-builder'); ?></a>
 			</p>
 		</div>
 		<?php
@@ -2000,7 +2044,7 @@ class Actions
 	public function trashHiddenPopups()
 	{
 		if (!current_user_can('manage_options')) {
-			wp_die(esc_html__('You do not have permission to perform this action.', SG_POPUP_TEXT_DOMAIN), 403);
+			wp_die(esc_html__('You do not have permission to perform this action.', 'popup-builder'), 403);
 		}
 		check_admin_referer('sgpb_trash_hidden_popups');
 
@@ -2096,7 +2140,7 @@ class Actions
 		// Verify nonce
 		$nonce = isset($_POST['sgpb_unsubscribe_nonce']) ? sanitize_text_field(wp_unslash($_POST['sgpb_unsubscribe_nonce'])) : '';
 		if (!wp_verify_nonce($nonce, 'sgpb_request_unsubscribe_link')) {
-			wp_redirect(add_query_arg('sgpb_unsubscribe_status', 'error', wp_get_referer()));
+			wp_safe_redirect(add_query_arg('sgpb_unsubscribe_status', 'error', wp_get_referer()));
 			exit;
 		}
 		
@@ -2110,7 +2154,7 @@ class Actions
 				'popup' => $popup,
 				'sgpb_unsubscribe_status' => 'error'
 			), home_url());
-			wp_redirect($redirectUrl);
+			wp_safe_redirect($redirectUrl);
 			exit;
 		}
 		
@@ -2131,7 +2175,7 @@ class Actions
 			), home_url());
 		}
 		
-		wp_redirect($redirectUrl);
+		wp_safe_redirect($redirectUrl);
 		exit;
 	}
 

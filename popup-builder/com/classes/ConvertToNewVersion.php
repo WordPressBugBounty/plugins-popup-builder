@@ -134,6 +134,7 @@ class ConvertToNewVersion
 		global $wpdb;
 		$oldsubscribersTableName = $wpdb->prefix.'sg_subscribers';
 		$subscribersTableName = $wpdb->prefix.SGPB_SUBSCRIBERS_TABLE_NAME;
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 		$subscribers = $wpdb->get_results( $wpdb->prepare( "SELECT `id`, `firstName`, `lastName`, `email`, `subscriptionType`, `status` from $oldsubscribersTableName" ), ARRAY_A);
 
 		if (empty($subscribers)) {
@@ -227,6 +228,7 @@ class ConvertToNewVersion
 	{
 		global $wpdb;
 		$oldsg_popupsTableName = $wpdb->prefix.'sg_popup';
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 		$popups = $wpdb->get_results( $wpdb->prepare("SELECT `id`, `type`, `title`, `options` from $oldsg_popupsTableName ORDER BY id" ), ARRAY_A);
 
 		return $popups;
@@ -521,6 +523,7 @@ class ConvertToNewVersion
 		$popupId = $popup->getId();
 		global $wpdb;
 		$sg_popup_addons_connectionTableName = $wpdb->prefix.'sg_popup_addons_connection';		
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 		$results = $wpdb->get_results($wpdb->prepare( "SELECT options FROM $sg_popup_addons_connectionTableName WHERE popupId = %d and extensionType = 'option'", $popupId) , ARRAY_A);
 
 		if (empty($results)) {
@@ -730,6 +733,7 @@ class ConvertToNewVersion
 		switch ($type) {
 			case 'image':
 				$sg_image_popup = $wpdb->prefix.'sg_image_popup'; 
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `url` FROM $sg_image_popup WHERE id = %d", $arr['id']) , ARRAY_A);
 
 				if (!empty($result['url'])) {
@@ -738,6 +742,7 @@ class ConvertToNewVersion
 				break;
 			case 'html':
 				$sg_html_popup = $wpdb->prefix.'sg_html_popup'; 				
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `content` FROM $sg_html_popup WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['content'])) {
@@ -746,6 +751,7 @@ class ConvertToNewVersion
 				break;
 			case 'fblike':
 				$sg_fblike_popup = $wpdb->prefix.'sg_fblike_popup'; 				
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `content`, `options` FROM $sg_fblike_popup WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['content'])) {
@@ -760,6 +766,7 @@ class ConvertToNewVersion
 				break;
 			case 'shortcode':
 				$sg_shortCode_popup = $wpdb->prefix.'sg_shortCode_popup'; 
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `url` FROM $sg_shortCode_popup WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['url'])) {
@@ -768,6 +775,7 @@ class ConvertToNewVersion
 				break;
 			case 'iframe':
 				$sg_iframe_popup = $wpdb->prefix.'sg_iframe_popup'; 
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `url` FROM $sg_iframe_popup WHERE id = %d", $arr['id']), ARRAY_A);
 				if (!empty($result['url'])) {
 					$options['iframe-url'] =  $result['url'];
@@ -775,6 +783,7 @@ class ConvertToNewVersion
 				break;
 			case 'video':
 				$sg_video_popup = $wpdb->prefix.'sg_video_popup'; 
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `url`, `options` FROM $sg_video_popup WHERE id = %d", $arr['id']), ARRAY_A);
 				if (!empty($result['url'])) {
 					$options['video-url'] =  $result['url'];
@@ -789,6 +798,7 @@ class ConvertToNewVersion
 				break;
 			case 'ageRestriction':
 				$sg_age_restriction_popup = $wpdb->prefix.'sg_age_restriction_popup'; 
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `content`, `yesButton` as `yesButtonLabel`, `noButton` as `noButtonLabel`, `url` as `restrictionUrl` FROM $sg_age_restriction_popup WHERE id = %d", $arr['id']), ARRAY_A);
 				if (!empty($result['content'])) {
 					$this->setContent($result['content']);
@@ -800,6 +810,7 @@ class ConvertToNewVersion
 				break;
 			case 'social':
 				$sg_social_popup = $wpdb->prefix.'sg_social_popup'; 				
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `socialContent`, `buttons`, `socialOptions` FROM $sg_social_popup WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['socialContent'])) {
@@ -815,6 +826,7 @@ class ConvertToNewVersion
 				break;
 			case 'subscription':
 				$sg_subscription_popup = $wpdb->prefix.'sg_subscription_popup';
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `content`, `options` FROM $sg_subscription_popup WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['content'])) {
@@ -830,6 +842,7 @@ class ConvertToNewVersion
 				break;
 			case 'countdown':
 				$sg_countdown_popup = $wpdb->prefix.'sg_countdown_popup';				
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `content`, `options` FROM $sg_countdown_popup WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['content'])) {
@@ -844,6 +857,7 @@ class ConvertToNewVersion
 				break;
 			case 'contactForm':
 				$sg_contact_form_popup = $wpdb->prefix.'sg_contact_form_popup';
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `content`, `options` FROM $sg_contact_form_popup WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['content'])) {
@@ -858,6 +872,7 @@ class ConvertToNewVersion
 				break;
 			case 'mailchimp':
 				$sg_popup_mailchimp = $wpdb->prefix.'sg_popup_mailchimp';
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `content`, `options` FROM $sg_popup_mailchimp WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['content'])) {
@@ -873,6 +888,7 @@ class ConvertToNewVersion
 				break;
 			case 'aweber':
 				$sg_popup_aweber = $wpdb->prefix.'sg_popup_aweber';
+				// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed legacy table name.
 				$result = $wpdb->get_row( $wpdb->prepare("SELECT `content`, `options` FROM $sg_popup_aweber WHERE id = %d", $arr['id']), ARRAY_A);
 
 				if (!empty($result['content'])) {
